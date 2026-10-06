@@ -1,7 +1,7 @@
 """
 services/github_service.py — Consulta de repos vía API de GitHub.
 
-Port fiel de script_git_download_respos (scripts_for_linux)/lib/github_api.sh
+Port fiel de script_git_download_respos (scripts-linux)/lib/github_api.sh
 (fetch_all_repos): misma paginación (100 por página, type=owner), mismo
 manejo explícito de errores de la API (rate limit, usuario inexistente)
 y de red. Usa urllib de la biblioteca estándar en lugar de curl+jq, lo

@@ -125,6 +125,6 @@ class MainWindow:
             "Administración unificada de repositorios Git:<br>"
             "clonado desde GitHub, sincronización pull→commit→push, "
             "estado y reportes.<br><br>"
-            "Los scripts originales son suites de <code>scripts_for_linux</code> y siguen "
+            "Los scripts originales son suites de <code>scripts-linux</code> y siguen "
             "siendo utilizables desde la línea de comandos.<br><br>"
             "Autor: Edison Achalma (@achalmed)")

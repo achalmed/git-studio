@@ -1,7 +1,7 @@
 """
 services/config_service.py — Registro central de repositorios.
 
-Port fiel del parser YAML ligero de script_git_sync_respos (scripts_for_linux)/
+Port fiel del parser YAML ligero de script_git_sync_respos (scripts-linux)/
 lib/config.sh: mismo archivo (repos-config.yml), mismo formato de dos y
 cuatro espacios, mismos valores por defecto. La GUI y los scripts CLI
 sync.sh / status.sh comparten este archivo, por lo que un repo agregado

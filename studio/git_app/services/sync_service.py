@@ -1,7 +1,7 @@
 """
 services/sync_service.py — Motor de sincronización.
 
-Port fiel de script_git_sync_respos (scripts_for_linux)/lib/sync_engine.sh
+Port fiel de script_git_sync_respos (scripts-linux)/lib/sync_engine.sh
 (sync_process_repo): mismo flujo pull → add → commit → push, mismas
 validaciones previas (directorio, repo git, rama activa) y mismos tres
 resultados (sincronizado / sin cambios / error). Un error en un repo

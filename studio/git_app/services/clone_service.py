@@ -1,7 +1,7 @@
 """
 services/clone_service.py — Descarga (clonado) de repositorios.
 
-Port fiel de script_git_download_respos (scripts_for_linux)/lib/cloner.sh y del
+Port fiel de script_git_download_respos (scripts-linux)/lib/cloner.sh y del
 despachador de main.sh: mismos modos (todos / lista / uno), mismo
 tratamiento de forks y exclusiones, carpeta existente = omitido,
 dry-run de extremo a extremo, snapshot sin .git (-s) y los tres

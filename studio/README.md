@@ -100,8 +100,8 @@ carpeta de reportes, `fetch` antes del estado, tema y tamaño de iconos.
 | `../comun/format.py` | formato de fechas, tamaños y duraciones |
 | `git_app/ui/` | vistas de Qt Designer: ventana, cuatro páginas y preferencias |
 | `resources/icons/`, `resources/themes/` | iconos SVG y hojas QSS |
-| `$SCRIPTS_LINUX/script_git_sync_respos/` | suite de terminal sync.sh y status.sh, dueña de repos-config.yml (en `scripts_for_linux`; la localiza `../comun/rutas.py`) |
-| `$SCRIPTS_LINUX/script_git_download_respos/` | suite de terminal de clonado desde GitHub (en `scripts_for_linux`) |
+| `$SCRIPTS_LINUX/script_git_sync_respos/` | suite de terminal sync.sh y status.sh, dueña de repos-config.yml (en `scripts-linux`; la localiza `../comun/rutas.py`) |
+| `$SCRIPTS_LINUX/script_git_download_respos/` | suite de terminal de clonado desde GitHub (en `scripts-linux`) |
 | `suite.yml` | manifiesto de la suite (genera el bloque de arriba) |
 
 ## Límite honesto
@@ -109,20 +109,20 @@ carpeta de reportes, `fetch` antes del estado, tema y tamaño de iconos.
 - **El registro (repos-config.yml) es el inventario propio de Git Studio, no el del workspace.** Lo leen
   sync.sh, status.sh y la GUI; está escrito a mano, es paralelo al manifiesto del workspace
   (`meta/workspace.yml`, fuera de este repo) y no coincide con él. Si debe generarse desde allí está por
-  decidir: ver `scripts_for_linux/estado.md` §Por hacer.
+  decidir: ver `scripts-linux/estado.md` §Por hacer.
 - **La GUI reescribe el registro entero** cada vez que lo guarda: pierde los comentarios y deja un cambio en
-  `scripts_for_linux` (ver `../estado.md` §Por hacer).
+  `scripts-linux` (ver `../estado.md` §Por hacer).
 - **El parser del registro es estricto**: `- name:` con dos espacios delante, `branch:` y `enabled:` con
   cuatro, sin comillas ni anidación, y **sin comentarios en la misma línea de una entrada**: el comentario pasa
   a formar parte del nombre y ese repo no se encuentra. Hoy le ocurre a la entrada de «10 Class/docencia» (ver
-  `scripts_for_linux/estado.md` §Por hacer).
+  `scripts-linux/estado.md` §Por hacer).
 - **La GUI y sync.sh no detectan los cambios igual**: `git_app/services/git_service.py` usa
   `git status --porcelain` y ve los archivos nuevos sin seguimiento; sync.sh usa `git diff-index` y no los ve.
   El botón que ejecuta sync.sh puede dar «sin cambios» donde la página no.
 - **Los servicios son ports, no los mismos módulos**: un cambio de comportamiento se hace en el backend y en
-  el servicio que lo porta (`scripts_for_linux/docs/decisiones.md` §2.2). Desde la ola 4 (fase B) los workers, la consola, el historial,
+  el servicio que lo porta (`scripts-linux/docs/decisiones.md` §2.2). Desde la ola 4 (fase B) los workers, la consola, el historial,
   el formato, el tema, los iconos, el cargador de `.ui` y la base de ajustes se comparten con Filesystem Studio en
-  `../comun/` (antes eran copias, `scripts_for_linux/docs/decisiones.md` §2.4).
+  `../comun/` (antes eran copias, `scripts-linux/docs/decisiones.md` §2.4).
 - **Un repo se reconoce por una carpeta `.git`**: si `.git` es un archivo (worktree, submódulo con el gitdir
   fuera) se rechaza como «no es un repositorio Git».
 - **Clonar solo habla con GitHub** y consulta `users/<usuario>/repos`, que lista los repos públicos; no está

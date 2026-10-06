@@ -1,7 +1,7 @@
 """
 services/status_service.py — Recolección del estado de los repositorios.
 
-Port fiel de script_git_sync_respos (scripts_for_linux)/lib/status_reporter.sh
+Port fiel de script_git_sync_respos (scripts-linux)/lib/status_reporter.sh
 (status_collect_repo): mismos estados, misma prioridad de clasificación
 y mismo fetch previo al conteo ahead/behind (corrección del Bug 2).
 

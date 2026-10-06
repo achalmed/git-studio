@@ -22,6 +22,6 @@ BACKEND_DOWNLOAD = rutas.backend("git", "download")
 BACKEND_SYNC = rutas.backend("git", "sync")
 
 # Archivo de configuración de repos COMPARTIDO con la suite CLI git_sync_respos
-# (scripts_for_linux): la GUI y sync.sh/status.sh leen y escriben el mismo
+# (scripts-linux): la GUI y sync.sh/status.sh leen y escriben el mismo
 # archivo, de modo que nunca se desincronizan.
 REPOS_CONFIG_FILE = BACKEND_SYNC / "repos-config.yml"
