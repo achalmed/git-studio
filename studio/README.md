@@ -49,7 +49,7 @@ activa y lo avisa, sin `checkout`.
 ## Uso
 
 ```bash
-python3 git/main.py            # desde studios/: abre la aplicación
+python3 git/main.py            # desde gui-suites/: abre la aplicación
 python3 git/main.py --smoke    # construye la interfaz y sale (prueba de humo)
 ```
 

@@ -9,7 +9,7 @@ from pathlib import Path
 
 from comun import rutas
 
-PROJECT_ROOT = Path(__file__).resolve().parents[2]       # studios/git
+PROJECT_ROOT = Path(__file__).resolve().parents[2]       # gui-suites/git
 APP_DIR = PROJECT_ROOT / "git_app"
 UI_DIR = APP_DIR / "ui"
 RESOURCES_DIR = PROJECT_ROOT / "resources"

@@ -15,7 +15,7 @@ from pathlib import Path
 
 _AQUI = Path(__file__).resolve().parent
 sys.path.insert(0, str(_AQUI))          # el paquete del studio y su resources_rc.py
-sys.path.insert(1, str(_AQUI.parent))   # studios/: el paquete comun
+sys.path.insert(1, str(_AQUI.parent))   # gui-suites/: el paquete comun
 
 from PySide6.QtCore import QTimer
 from PySide6.QtWidgets import QApplication
