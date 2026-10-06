@@ -6,6 +6,7 @@ resumen: 'Aplicación de escritorio (PySide6) para administrar los repositorios 
 escribe_en:
 - git
 simula_por_defecto: false
+pruebas: tests/run.sh -k git   # desde la raíz de studios: abre la ventana sin pantalla y resuelve sus backends por core/env (ola 4, fase B)
 comandos:
 - main.py
 - main.py --smoke
