@@ -1,4 +1,4 @@
-# scripts_git_studio/backend/script_git_sync_respos/suite.yml — suite git_sync_respos: Sincroniza (pull, add, commit, push) y reporta el estado de los repos del workspace listados en repos-config.yml, el registro que comparte con Git Studio.
+# script_git_sync_respos/suite.yml — suite git_sync_respos: Sincroniza (pull, add, commit, push) y reporta el estado de los repos del workspace listados en repos-config.yml, el registro que comparte con Git Studio.
 # Contrato: core/suite.schema.yml; core/suites.py validar lo comprueba y generar escribe los índices y README.
 id: git_sync_respos
 objetivo: sistema

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =============================================================================
-#  scripts_git_studio/backend/script_git_sync_respos/lib/status_reporter.sh — Recolección y presentación del estado de todos los repositorios
+#  script_git_sync_respos/lib/status_reporter.sh — Recolección y presentación del estado de todos los repositorios
 # -----------------------------------------------------------------------------
 #
 # BUGS CORREGIDOS:

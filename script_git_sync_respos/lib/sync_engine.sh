@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =============================================================================
-#  scripts_git_studio/backend/script_git_sync_respos/lib/sync_engine.sh — Motor de sincronización
+#  script_git_sync_respos/lib/sync_engine.sh — Motor de sincronización
 # -----------------------------------------------------------------------------
 # Motor de sincronización: procesa un repositorio individual haciendo
 # pull → stage → commit → push con manejo de errores robusto.
