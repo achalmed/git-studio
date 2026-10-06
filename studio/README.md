@@ -114,7 +114,7 @@ carpeta de reportes, `fetch` antes del estado, tema y tamaño de iconos.
   `scripts-linux` (ver `../estado.md` §Por hacer).
 - **El parser del registro es estricto**: `- name:` con dos espacios delante, `branch:` y `enabled:` con
   cuatro, sin comillas ni anidación, y **sin comentarios en la misma línea de una entrada**: el comentario pasa
-  a formar parte del nombre y ese repo no se encuentra. Hoy le ocurre a la entrada de «10 Class/docencia» (ver
+  a formar parte del nombre y ese repo no se encuentra. Hoy le ocurre a la entrada de «docencia/docencia» (ver
   `scripts-linux/estado.md` §Por hacer).
 - **La GUI y sync.sh no detectan los cambios igual**: `git_app/services/git_service.py` usa
   `git status --porcelain` y ve los archivos nuevos sin seguimiento; sync.sh usa `git diff-index` y no los ve.
