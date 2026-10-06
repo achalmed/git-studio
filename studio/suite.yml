@@ -1,4 +1,4 @@
-# scripts_git_studio/suite.yml — suite git_studio: Aplicación de escritorio (PySide6) para administrar los repositorios del workspace: estado, sincronización, clonado y reportes (repos-config.yml).
+# git/suite.yml — suite git_studio: Aplicación de escritorio (PySide6) para administrar los repositorios del workspace: estado, sincronización, clonado y reportes (repos-config.yml).
 # Contrato: core/suite.schema.yml; core/suites.py validar lo comprueba y generar escribe los índices y README.
 id: git_studio
 objetivo: sistema
