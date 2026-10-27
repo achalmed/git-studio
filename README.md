@@ -5,6 +5,15 @@ estado: activo
 # git-studio/ — Git Studio y sus dos herramientas de terminal: estado, sincronización y clonado de repos
 
 <!-- suites:inicio -->
+Suites de esta carpeta (3); índice global en `meta/INDICE_SCRIPTS.md`. Patrón: M main · C config · L lib.
+
+| Suite | Carpeta | Objetivo | Escribe en | Simula | Timer | Estado | Patrón |
+|---|---|---|---|---|---|---|---|
+| `git_download_respos` | [git-studio/script_git_download_respos](script_git_download_respos/) | sistema | git | no |  | activo | `MCL` |
+| `git_sync_respos` | [git-studio/script_git_sync_respos](script_git_sync_respos/) | sistema | git | no |  | activo | `··L` |
+| `git_studio` | [git-studio/studio](studio/) | sistema | git | no |  | activo | `M··` |
+
+<sub>Bloque generado desde los `suite.yml` por `core/suites.py generar` (2026-10-27); no se edita a mano.</sub>
 <!-- suites:fin -->
 
 ## Qué es
