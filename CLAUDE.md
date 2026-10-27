@@ -19,8 +19,8 @@ la herramienta).
   reescribe entero al guardar. No se copia ni se crea otro, y no se presenta como registro de repos del workspace.
 - **Lo común de los studios es de `core`** (`core/py-common/gui_comun`): workers, consola, historial, formato, tema,
   iconos, cargador de `.ui` y base de ajustes. Un arreglo ahí se hace en `core` y lo prueban los tres studios;
-  aquí quedan solo las fachadas finas de `git_app/utils/`.
-- **Toda escritura pasa por `git_app/services/`**; lo largo corre en un worker (`QThread`) con progreso y
+  aquí quedan solo las fachadas finas de `studio/git_app/utils/`.
+- **Toda escritura pasa por `studio/git_app/services/`**; lo largo corre en un worker (`QThread`) con progreso y
   cancelación. Las vistas `.ui` se cargan con `QUiLoader` (sin compilar).
 - Repo **privado y sin remoto**: el autor decide si se publica; nunca se añade un remoto ni se empuja sin él.
 

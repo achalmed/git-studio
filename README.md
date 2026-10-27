@@ -30,10 +30,10 @@ terminal que siguen funcionando por su cuenta:
 
 `repos-config.yml` es el registro que comparten la GUI, `sync.sh` y `status.sh`: un inventario propio, escrito a
 mano, paralelo a `meta/workspace.yml` (el manifiesto del workspace). Lo común de los studios (workers, consola,
-tema, ajustes, cargador de `.ui`, rutas por `core/env`) no se copia: es el paquete `gui_comun` de
+tema, ajustes, cargador de `.ui`, rutas por `core/env.sh`) no se copia: es el paquete `gui_comun` de
 `core/py-common/`, que el paquete `git_app` encuentra subiendo carpetas hasta `core/`.
 
-Nació el 2026-10-27 de `gui-suites/git/` (la GUI) y de `scripts-linux` (las dos herramientas), cada parte con su
+Nació el 2026-10-27 de la carpeta git/ de gui-suites (la GUI) y de `scripts-linux` (las dos herramientas), cada parte con su
 historia (`docs/decisiones.md` §1). Es **privado y sin remoto** hasta que el autor decida publicarlo; su copia es la
 del workspace (bundles de `meta/respaldos`).
 

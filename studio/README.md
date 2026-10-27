@@ -61,7 +61,7 @@ Requisitos: Python ≥ 3.10, PySide6 y `git`. Los backends no necesitan PySide6.
 
 | página | qué hace | controller | service |
 |---|---|---|---|
-| Dashboard | resumen del último análisis de estado, repos que necesitan atención, operaciones recientes | `git_app/controllers/dashboard_controller.py` | `gui_comun/history_service.py` |
+| Dashboard | resumen del último análisis de estado, repos que necesitan atención, operaciones recientes | `git_app/controllers/dashboard_controller.py` | `core/py-common/gui_comun/history_service.py` |
 | Repositorios | tabla de estado (con `git fetch` opcional); alta, baja y habilitación de repos; carpeta base; abrir la carpeta; pasar la selección a Sincronizar | `git_app/controllers/repos_controller.py` | `git_app/services/status_service.py`, `git_app/services/config_service.py` |
 | Sincronizar | pull → add → commit → push sobre los repos marcados; «solo verificar» y «sin pull»; un botón ejecuta sync.sh con las mismas opciones y muestra su salida en la consola | `git_app/controllers/sync_controller.py` | `git_app/services/sync_service.py` |
 | Clonar | lista los repos de un usuario de GitHub y clona los marcados con profundidad, protocolo, rama, exclusiones, forks, snapshot sin `.git` y dry-run; registra los clonados | `git_app/controllers/clone_controller.py` | `git_app/services/github_service.py`, `git_app/services/clone_service.py` |
@@ -88,15 +88,15 @@ carpeta de reportes, `fetch` antes del estado, tema y tamaño de iconos.
 | `git_app/services/clone_service.py` | clonado, exclusiones, forks, snapshot y dry-run, port de `../script_git_download_respos/lib/cloner.sh` |
 | `git_app/services/github_service.py` | lista paginada de repos por la API de GitHub, con `urllib` |
 | `git_app/services/report_service.py` | escribe el reporte en Markdown o CSV |
-| `git_app/services/settings_service.py` | preferencias en QSettings, sobre `gui_comun/ajustes.py` |
+| `git_app/services/settings_service.py` | preferencias en QSettings, sobre `core/py-common/gui_comun/ajustes.py` |
 | `core/py-common/gui_comun/history_service.py` | historial de operaciones y reportes en QSettings |
 | `core/py-common/gui_comun/workers/function_worker.py` | hilo para funciones Python, con progreso y cancelación |
 | `core/py-common/gui_comun/workers/process_worker.py` | hilo para procesos externos (sync.sh), con su salida en la consola |
 | `core/py-common/gui_comun/widgets/console_dock.py` | consola, registro y barra de progreso con cancelar |
 | `git_app/utils/paths.py` | rutas del studio y de sus backends, incluida la de repos-config.yml (los backends, por la raíz de este repo; `DOCS_ROOT`, por `gui_comun.rutas`) |
-| `git_app/utils/ui_loader.py` | carga de las vistas de `git_app/ui/` en tiempo de ejecución (fachada de `gui_comun/ui_loader.py`) |
-| `git_app/utils/theming.py` | temas QSS oscuro, claro y del sistema (fachada de `gui_comun/theming.py`) |
-| `git_app/utils/icons.py` | iconos SVG de `resources/icons/` (o los compilados con pyside6-rcc, si se generan; fachada de `gui_comun/icons.py`) |
+| `git_app/utils/ui_loader.py` | carga de las vistas de `git_app/ui/` en tiempo de ejecución (fachada de `core/py-common/gui_comun/ui_loader.py`) |
+| `git_app/utils/theming.py` | temas QSS oscuro, claro y del sistema (fachada de `core/py-common/gui_comun/theming.py`) |
+| `git_app/utils/icons.py` | iconos SVG de `resources/icons/` (o los compilados con pyside6-rcc, si se generan; fachada de `core/py-common/gui_comun/icons.py`) |
 | `core/py-common/gui_comun/format.py` | formato de fechas, tamaños y duraciones |
 | `git_app/ui/` | vistas de Qt Designer: ventana, cuatro páginas y preferencias |
 | `resources/icons/`, `resources/themes/` | iconos SVG y hojas QSS |

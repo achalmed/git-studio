@@ -2,6 +2,7 @@
 tipo: decision
 titulo: "Decisiones de git-studio"
 estado: activo
+genero: explicacion
 ---
 # Decisiones de git-studio
 
@@ -19,7 +20,7 @@ o clonar. Es un inventario escrito a mano, paralelo a `meta/workspace.yml`, y no
 
 **3. Lo común de los studios, una sola vez** (2026-10-06, ola 4; en `core` desde el 2026-10-27). Filesystem Studio
 y Git Studio llevaban copias idénticas del cargador de `.ui`, los temas, el formato, los workers y la consola
-integrada; en la ola 4 pasaron a `gui-suites/comun/` y el 2026-10-27 a `core/py-common/gui_comun`, que importan los
+integrada; en la ola 4 pasaron a la carpeta comun/ de gui-suites y el 2026-10-27 a `core/py-common/gui_comun`, que importan los
 tres studios.
 
 **4. Cada studio, un proyecto con su GUI y su lógica** (2026-10-27, pedido del autor del 2026-10-25). Git Studio
@@ -27,5 +28,5 @@ deja `gui-suites` y sus dos herramientas dejan `scripts-linux`: el repo nuevo un
 (`git filter-repo`: la GUI desde `git/`, renombrada a `studio/`; las herramientas con sus rutas viejas
 `scripts_git_studio/` y `script_sync_respos/`) por un merge sin historia común, así que `git log` muestra la historia
 de cada parte. La GUI encuentra las herramientas por la raíz del repo y no por `SCRIPTS_LINUX`, que sale de
-`core/env` sin lector (N 5.19). Etiqueta previa en los repos de origen: `antes-studios-independientes-2026-10-27`;
+`core/env.sh` sin lector (N 5.19). Etiqueta previa en los repos de origen: `antes-studios-independientes-2026-10-27`;
 propuesta en `meta/programa/08-mantenimiento/studios-independientes-2026-10-27.md`.
