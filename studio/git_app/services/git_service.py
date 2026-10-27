@@ -1,11 +1,11 @@
 """
 services/git_service.py — Operaciones Git de bajo nivel.
 
-Port fiel de script_git_sync_respos (scripts-linux)/lib/git_ops.sh: conserva las
+Port fiel de script_git_sync_respos (este repo, git-studio)/lib/git_ops.sh: conserva las
 correcciones documentadas allí (Bug 1: detección de cambios en repos sin
 HEAD; Bug 2: fetch previo antes de contar ahead/behind; contadores en 0
 cuando no hay upstream en vez de fallar) y añade la construcción de URLs
-y flags de clonado de script_git_download_respos (scripts-linux)/lib/cloner.sh.
+y flags de clonado de script_git_download_respos (este repo, git-studio)/lib/cloner.sh.
 
 Es la ÚNICA implementación de comandos git de la aplicación: sincroniza-
 ción, estado, clonado y reportes la reutilizan. Ningún otro módulo debe

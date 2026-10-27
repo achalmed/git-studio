@@ -2,7 +2,7 @@
 services/settings_service.py — Envoltorio tipado sobre QSettings.
 
 Las preferencias propias de Git Studio; las comunes (tema, formato de exportación, rutas de reportes y
-último directorio) viven en comun.ajustes.AjustesBase.
+último directorio) viven en gui_comun.ajustes.AjustesBase.
 Los valores por defecto de clonado provienen de config.sh del script
 original (script_git_download_respos): profundidad 1, protocolo ssh.
 
@@ -13,7 +13,7 @@ entorno GITHUB_TOKEN o se introduce por sesión en la página Clonar
 
 import os
 
-from comun.ajustes import AjustesBase
+from gui_comun.ajustes import AjustesBase
 from git_app.utils.paths import DOCS_ROOT, REPORTS_DIR
 
 DEFAULT_DEPTH = "1"        # solo el último commit, como config.sh

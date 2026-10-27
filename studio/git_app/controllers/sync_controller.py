@@ -4,7 +4,7 @@ controllers/sync_controller.py — Página «Sincronizar».
 Equivalente GUI de sync.sh: selección de repos habilitados, mensaje de
 commit, modo verificación (--check) y sin pull (--no-pull). La operación
 corre en un FunctionWorker (servicio sync_service); el botón alternativo
-«Ejecutar sync.sh (CLI)» lanza el script Bash original (suite git_sync_respos de SCRIPTS_LINUX) vía
+«Ejecutar sync.sh (CLI)» lanza el script Bash original (suite git_sync_respos de este repo) vía
 ProcessWorker, con su salida completa en la Consola.
 """
 
@@ -15,8 +15,8 @@ from git_app.controllers.base import PageController
 from git_app.services import sync_service
 from git_app.utils.paths import BACKEND_SYNC
 from git_app.utils.ui_loader import load_ui
-from comun.workers.function_worker import FunctionWorker
-from comun.workers.process_worker import ProcessWorker
+from gui_comun.workers.function_worker import FunctionWorker
+from gui_comun.workers.process_worker import ProcessWorker
 
 
 class SyncController(PageController):

@@ -14,7 +14,7 @@ from git_app.controllers.base import PageController
 from git_app.models.repo_status_model import RepoStatusModel
 from git_app.services import status_service
 from git_app.services.config_service import RepoEntry
-from comun.workers.function_worker import FunctionWorker
+from gui_comun.workers.function_worker import FunctionWorker
 from git_app.utils.ui_loader import load_ui
 
 

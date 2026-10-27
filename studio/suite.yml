@@ -1,4 +1,4 @@
-# git/suite.yml — suite git_studio: Aplicación de escritorio (PySide6) para administrar los repositorios del workspace: estado, sincronización, clonado y reportes (repos-config.yml).
+# studio/suite.yml — suite git_studio: Aplicación de escritorio (PySide6) para administrar los repositorios del workspace: estado, sincronización, clonado y reportes (repos-config.yml).
 # Contrato: core/suite.schema.yml; core/suites.py validar lo comprueba y generar escribe los índices y README.
 id: git_studio
 objetivo: sistema
@@ -6,7 +6,7 @@ resumen: 'Aplicación de escritorio (PySide6) para administrar los repositorios 
 escribe_en:
 - git
 simula_por_defecto: false
-pruebas: tests/run.sh -k git   # desde la raíz de studios: abre la ventana sin pantalla y resuelve sus backends por core/env (ola 4, fase B)
+pruebas: tests/run.sh -k studio   # desde la raíz del repo: abre la ventana sin pantalla y encuentra sus backends en el repo (sesión 9, 2026-10-27)
 comandos:
 - main.py
 - main.py --smoke

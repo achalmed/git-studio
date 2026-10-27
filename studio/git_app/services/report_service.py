@@ -10,7 +10,7 @@ import csv
 from pathlib import Path
 
 from git_app.services.status_service import STATUS_CLEAN, RepoStatus
-from comun.format import stamp_for_filename, timestamp
+from gui_comun.format import stamp_for_filename, timestamp
 
 
 def suggest_filename(fmt: str) -> str:

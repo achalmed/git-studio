@@ -1,7 +1,7 @@
 """
 services/sync_service.py — Motor de sincronización.
 
-Port fiel de script_git_sync_respos (scripts-linux)/lib/sync_engine.sh
+Port fiel de script_git_sync_respos (este repo, git-studio)/lib/sync_engine.sh
 (sync_process_repo): mismo flujo pull → add → commit → push, mismas
 validaciones previas (directorio, repo git, rama activa) y mismos tres
 resultados (sincronizado / sin cambios / error). Un error en un repo
@@ -15,7 +15,7 @@ from dataclasses import dataclass, field
 
 from git_app.services import git_service
 from git_app.services.config_service import ReposConfig
-from comun.workers.function_worker import OperationCancelled
+from gui_comun.workers.function_worker import OperationCancelled
 
 # Resultados por repo (mismos códigos que sync_process_repo)
 RESULT_SYNCED = "sincronizado"

@@ -15,7 +15,7 @@ from git_app.controllers.base import PageController
 from git_app.services import clone_service, github_service
 from git_app.services.config_service import RepoEntry
 from git_app.utils.ui_loader import load_ui
-from comun.workers.function_worker import FunctionWorker
+from gui_comun.workers.function_worker import FunctionWorker
 
 ST = clone_service
 

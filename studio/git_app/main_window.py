@@ -18,11 +18,11 @@ from git_app.controllers.reports_controller import ReportsController
 from git_app.controllers.sync_controller import SyncController
 from git_app.dialogs.preferences_dialog import PreferencesDialog
 from git_app.services.config_service import ConfigService
-from comun.history_service import HistoryService
+from gui_comun.history_service import HistoryService
 from git_app.services.settings_service import SettingsService
 from git_app.utils.icons import get_icon
 from git_app.utils.ui_loader import load_ui
-from comun.widgets.console_dock import ConsoleDock
+from gui_comun.widgets.console_dock import ConsoleDock
 
 APP_VERSION = "1.0.0"
 
@@ -125,6 +125,6 @@ class MainWindow:
             "Administración unificada de repositorios Git:<br>"
             "clonado desde GitHub, sincronización pull→commit→push, "
             "estado y reportes.<br><br>"
-            "Los scripts originales son suites de <code>scripts-linux</code> y siguen "
+            "Los scripts originales son suites de <code>git-studio</code> y siguen "
             "siendo utilizables desde la línea de comandos.<br><br>"
             "Autor: Edison Achalma (@achalmed)")

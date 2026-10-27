@@ -3,7 +3,7 @@
 main.py — Punto de entrada de Git Studio.
 
 Orquestación mínima: crea la QApplication, aplica el tema guardado en
-QSettings y muestra la ventana principal. Toda la lógica vive en git_app/ y en ../comun/.
+QSettings y muestra la ventana principal. Toda la lógica vive en git_app/ y en gui_comun (core/py-common).
 
 Uso:
     python3 main.py            # ejecución normal
@@ -15,7 +15,6 @@ from pathlib import Path
 
 _AQUI = Path(__file__).resolve().parent
 sys.path.insert(0, str(_AQUI))          # el paquete del studio y su resources_rc.py
-sys.path.insert(1, str(_AQUI.parent))   # gui-suites/: el paquete comun
 
 from PySide6.QtCore import QTimer
 from PySide6.QtWidgets import QApplication

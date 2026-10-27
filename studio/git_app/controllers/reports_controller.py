@@ -15,7 +15,7 @@ from PySide6.QtWidgets import QListWidgetItem, QMessageBox
 from git_app.controllers.base import PageController
 from git_app.services import report_service, status_service
 from git_app.utils.ui_loader import load_ui
-from comun.workers.function_worker import FunctionWorker
+from gui_comun.workers.function_worker import FunctionWorker
 
 
 class ReportsController(PageController):

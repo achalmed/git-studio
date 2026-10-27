@@ -1,7 +1,7 @@
 """
 services/clone_service.py — Descarga (clonado) de repositorios.
 
-Port fiel de script_git_download_respos (scripts-linux)/lib/cloner.sh y del
+Port fiel de script_git_download_respos (este repo, git-studio)/lib/cloner.sh y del
 despachador de main.sh: mismos modos (todos / lista / uno), mismo
 tratamiento de forks y exclusiones, carpeta existente = omitido,
 dry-run de extremo a extremo, snapshot sin .git (-s) y los tres
@@ -14,7 +14,7 @@ from pathlib import Path
 
 from git_app.services import git_service
 from git_app.services.github_service import RemoteRepo
-from comun.workers.function_worker import OperationCancelled
+from gui_comun.workers.function_worker import OperationCancelled
 
 ST_CLONED = "descargado"
 ST_SKIPPED = "omitido"

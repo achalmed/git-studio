@@ -1,0 +1,25 @@
+# git-studio/.gitignore — lo que no entra en git, por clase de archivo (normativa §5 y §15.8).
+
+# --- derivado: bytecode y cachés de Python ----------------------------------
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# --- derivado: recursos Qt compilados (pyside6-rcc); el studio funciona sin ellos
+resources_rc.py
+
+# --- temporal: informes de ejecución y registros (rotan en cada corrida) ----
+reports/
+logs/
+*.log
+
+# --- temporal: entornos virtuales y variables locales (nunca en git) --------
+.venv/
+venv/
+.env
+
+# --- temporal: escritorio y ajustes locales del asistente --------------------
+.directory
+.claude/

@@ -14,10 +14,10 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from git_app.main_window import MainWindow
     from git_app.services.config_service import ConfigService
-    from comun.history_service import HistoryService
+    from gui_comun.history_service import HistoryService
     from git_app.services.settings_service import SettingsService
     from git_app.services.status_service import RepoStatus
-    from comun.widgets.console_dock import ConsoleDock
+    from gui_comun.widgets.console_dock import ConsoleDock
 
 
 class AppContext:
