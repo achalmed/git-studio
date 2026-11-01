@@ -2,7 +2,7 @@
 
 Vino de las pruebas del repo que reunía los studios (retirado el 2026-10-31) (la parte de Git Studio) el 2026-10-27:
 - los backends cuelgan de la raíz de este repo y existen; ninguno se busca por SCRIPTS_LINUX (retirada de core/env);
-- `gui_comun` (lo común de los studios) se importa de `core/py-common`;
+- `gui_comun` (lo común de los studios) se importa del repo `gui-comun/` (o instalado);
 - la ventana principal se abre y se cierra con `QT_QPA_PLATFORM=offscreen` y `studio/main.py --smoke` sale con 0.
 """
 
@@ -42,7 +42,7 @@ def test_backends_en_este_repo(tmp_path):
     r = correr_python(RUTAS, entorno_gui(tmp_path))
     assert r.returncode == 0, r.stderr
     s = json.loads(r.stdout.strip().splitlines()[-1])
-    assert s.pop("gui_comun").endswith("core/py-common/gui_comun/__init__.py")
+    assert s.pop("gui_comun").endswith("gui-comun/gui_comun/__init__.py")
     for nombre, ruta in s.items():
         p = Path(ruta)
         assert p.parent == REPO and p.is_dir(), f"{nombre}: {ruta} no es una suite de primer nivel de {REPO}"

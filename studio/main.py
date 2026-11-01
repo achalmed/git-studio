@@ -3,7 +3,7 @@
 main.py — Punto de entrada de Git Studio.
 
 Orquestación mínima: crea la QApplication, aplica el tema guardado en
-QSettings y muestra la ventana principal. Toda la lógica vive en git_app/ y en gui_comun (core/py-common).
+QSettings y muestra la ventana principal. Toda la lógica vive en git_app/ y en gui_comun (el repo gui-comun).
 
 Uso:
     python3 main.py            # ejecución normal
@@ -22,7 +22,7 @@ from PySide6.QtWidgets import QApplication
 from git_app.main_window import MainWindow
 from git_app.services.settings_service import SettingsService
 from git_app.utils.theming import apply_theme
-from gui_comun.diseno import preparar_plataforma   # importable tras el paquete, que pone core/py-common en sys.path
+from gui_comun.diseno import preparar_plataforma   # importable tras el paquete, que encuentra gui_comun
 
 ORG_NAME = "EdisonAchalma"
 APP_NAME = "GitStudio"
