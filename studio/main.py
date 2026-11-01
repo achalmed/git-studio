@@ -22,6 +22,7 @@ from PySide6.QtWidgets import QApplication
 from git_app.main_window import MainWindow
 from git_app.services.settings_service import SettingsService
 from git_app.utils.theming import apply_theme
+from gui_comun.diseno import preparar_plataforma   # importable tras el paquete, que pone core/py-common en sys.path
 
 ORG_NAME = "EdisonAchalma"
 APP_NAME = "GitStudio"
@@ -30,6 +31,7 @@ APP_NAME = "GitStudio"
 def main() -> int:
     smoke = "--smoke" in sys.argv
 
+    preparar_plataforma()                 # sin el plugin de Wayland, XWayland sin aviso
     QApplication.setOrganizationName(ORG_NAME)
     QApplication.setApplicationName(APP_NAME)
     app = QApplication(sys.argv)
