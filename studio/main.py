@@ -28,12 +28,29 @@ ORG_NAME = "EdisonAchalma"
 APP_NAME = "GitStudio"
 
 
+APP_ID = "git-studio"
+
+
+def datos_lanzador() -> dict:
+    """El acceso directo en el menú de aplicaciones (gui_comun.lanzador)."""
+    from git_app.utils.icons import svg_icono
+    from git_app.utils.theming import ACENTO
+    return dict(app_id=APP_ID, nombre="Git Studio", comentario="Clonar, sincronizar y vigilar tus repositorios Git",
+                orden=[sys.executable, str(_AQUI / "main.py")], logo_svg=svg_icono("repos"), acento=ACENTO,
+                categorias="Development;RevisionControl;", palabras="git;github;repositorios;sincronizar;clonar;")
+
+
 def main() -> int:
+    from gui_comun import lanzador
+    atendido = lanzador.desde_main(sys.argv[1:], **datos_lanzador())   # --instalar-lanzador / --quitar-lanzador
+    if atendido is not None:
+        return atendido
     smoke = "--smoke" in sys.argv
 
     preparar_plataforma()                 # sin el plugin de Wayland, XWayland sin aviso
     QApplication.setOrganizationName(ORG_NAME)
     QApplication.setApplicationName(APP_NAME)
+    QApplication.setDesktopFileName(APP_ID)    # la ventana se agrupa con su acceso directo (Wayland)
     app = QApplication(sys.argv)
 
     settings = SettingsService()
