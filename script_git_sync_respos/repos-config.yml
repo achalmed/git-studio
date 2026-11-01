@@ -107,7 +107,7 @@ repositories:
     enabled: true
 
 
-  - name: scripts-quarto
+  - name: quarto-studio
     branch: main
     enabled: true
 
