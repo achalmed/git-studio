@@ -90,7 +90,7 @@ repositories:
     branch: main
     enabled: true
 
-  - name: scripts-biblioteca
+  - name: biblioteca-studio
     branch: main
     enabled: true
 
