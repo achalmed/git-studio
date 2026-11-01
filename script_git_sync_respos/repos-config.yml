@@ -86,7 +86,7 @@ repositories:
     branch: main
     enabled: true
 
-  - name: scripts-latex
+  - name: latex-studio
     branch: main
     enabled: true
 
