@@ -16,7 +16,6 @@ APP_DIR = PROJECT_ROOT / "git_app"
 UI_DIR = APP_DIR / "ui"
 RESOURCES_DIR = PROJECT_ROOT / "resources"
 ICONS_DIR = RESOURCES_DIR / "icons"
-THEMES_DIR = RESOURCES_DIR / "themes"
 REPORTS_DIR = PROJECT_ROOT / "reports"                    # ignorado por git
 DOCS_ROOT = rutas.docs_root()
 

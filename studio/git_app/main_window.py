@@ -8,7 +8,7 @@ destruya un QThread en ejecución).
 """
 
 from PySide6.QtCore import QSize, Qt
-from PySide6.QtWidgets import QListWidgetItem, QMessageBox
+from PySide6.QtWidgets import QApplication, QListWidgetItem, QMessageBox
 
 from git_app.context import AppContext
 from git_app.controllers.clone_controller import CloneController
@@ -20,9 +20,15 @@ from git_app.dialogs.preferences_dialog import PreferencesDialog
 from git_app.services.config_service import ConfigService
 from gui_comun.history_service import HistoryService
 from git_app.services.settings_service import SettingsService
-from git_app.utils.icons import get_icon
+from git_app.utils.icons import get_icon, svg_icono
+from git_app.utils.theming import apply_theme
 from git_app.utils.ui_loader import load_ui
+from gui_comun.theming import disenador_de
 from gui_comun.widgets.console_dock import ConsoleDock
+from gui_comun.widgets.marco import montar_studio
+
+# Botones que llevan la acción principal de su página: van con el color del acento
+_PRIMARIOS = {"repos": ("btnAnalyze",), "sync": ("btnSync",), "clone": ("btnClone",), "reports": ("btnGenerate",)}
 
 APP_VERSION = "1.0.0"
 
@@ -48,7 +54,7 @@ class MainWindow:
         self.controllers: dict[str, object] = {}
         self._page_order: list[str] = []
         pages = [
-            ("dashboard", "Dashboard", "dashboard", DashboardController),
+            ("dashboard", "Inicio", "dashboard", DashboardController),
             ("repos", "Repositorios", "repos", ReposController),
             ("sync", "Sincronizar", "sync", SyncController),
             ("clone", "Clonar", "clone", CloneController),
@@ -68,6 +74,9 @@ class MainWindow:
 
         self.ui.sidebar.currentRowChanged.connect(self._on_page_changed)
         self.ui.sidebar.setCurrentRow(0)
+
+        # ------------------------------------------- marco común (gui_comun)
+        self._montar_marco()
 
         # ------------------------------------------------------------ menús
         self.ui.actionSalir.triggered.connect(self.ui.close)
@@ -106,6 +115,16 @@ class MainWindow:
             self._workers.remove(worker)
 
     # ------------------------------------------------------------- private
+    def _montar_marco(self) -> None:
+        """Barra lateral con marca, paleta (Ctrl+K), avisos y consola plegada hasta que se pida (gui_comun)."""
+        app = QApplication.instance()
+        disenador = disenador_de(app) or apply_theme(app, self.settings.theme())
+        self.marco = montar_studio(
+            self, nombre="Git Studio", subtitulo="Repositorios", logo_svg=svg_icono("repos"), disenador=disenador,
+            primarios=_PRIMARIOS, peligro=("btnRemoveRepo", "btnDeleteReport"),
+            herramientas={"repos": "Analizar el estado de los repositorios", "sync": "Sincronizar repositorios",
+                          "clone": "Clonar desde GitHub", "reports": "Generar un reporte de estado"})
+
     def _on_page_changed(self, row: int) -> None:
         self.ui.stack.setCurrentIndex(row)
         page_id = self._page_order[row]
@@ -117,6 +136,7 @@ class MainWindow:
         dialog = PreferencesDialog(self.settings, parent=self.ui)
         if dialog.exec():
             self.console.log("ok", "Preferencias guardadas.")
+            self.marco.avisar("Preferencias guardadas", "", "ok")
 
     def _about(self) -> None:
         QMessageBox.about(

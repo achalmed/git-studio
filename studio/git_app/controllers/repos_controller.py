@@ -8,7 +8,7 @@ repos y puente hacia la página Sincronizar con la selección hecha.
 
 import subprocess
 
-from PySide6.QtWidgets import QInputDialog, QMessageBox
+from PySide6.QtWidgets import QHeaderView, QInputDialog, QMessageBox
 
 from git_app.controllers.base import PageController
 from git_app.models.repo_status_model import RepoStatusModel
@@ -25,7 +25,11 @@ class ReposController(PageController):
         self.model = RepoStatusModel()
         ui = self.widget
         ui.tableRepos.setModel(self.model)
-        ui.tableRepos.horizontalHeader().setStretchLastSection(True)
+        cabecera = ui.tableRepos.horizontalHeader()
+        cabecera.setStretchLastSection(True)
+        cabecera.setSectionResizeMode(QHeaderView.Interactive)
+        cabecera.setMinimumSectionSize(70)
+        ui.tableRepos.setColumnWidth(0, 300)   # el nombre del repo es lo que se lee primero
         ui.chkFetch.setChecked(self.ctx.settings.fetch_on_status())
 
         ui.btnBrowseBase.clicked.connect(

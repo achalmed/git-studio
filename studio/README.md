@@ -53,6 +53,19 @@ python3 studio/main.py         # desde git-studio/: abre la aplicación
 python3 studio/main.py --smoke # construye la interfaz y sale (prueba de humo)
 ```
 
+La ventana sigue el diseño común de los studios (`core/py-common/gui_comun`, decisiones §2.11 de `core`): barra lateral
+con la marca, plegable a solo iconos; tema claro, oscuro o el del sistema; la consola, oculta hasta que se pide, y un
+aviso en la esquina cuando una tarea termina o falla.
+
+| atajo | qué hace |
+|---|---|
+| Ctrl+K | paleta de comandos: escribir el nombre de una página o una acción y pulsar Intro |
+| Ctrl+1 … Ctrl+9 | ir a la página de ese número de la barra lateral |
+| Ctrl+J | mostrar u ocultar la consola (también el botón «Consola» de la barra de estado) |
+| Ctrl+B | plegar o desplegar la barra lateral |
+| Ctrl+Mayús+L | pasar de tema claro a oscuro y al revés |
+| Ctrl+, | preferencias |
+
 | opción | qué hace |
 |---|---|
 | `--smoke` | construye la ventana y sale en cuanto arranca el bucle de eventos |
@@ -95,11 +108,11 @@ carpeta de reportes, `fetch` antes del estado, tema y tamaño de iconos.
 | `core/py-common/gui_comun/widgets/console_dock.py` | consola, registro y barra de progreso con cancelar |
 | `git_app/utils/paths.py` | rutas del studio y de sus backends, incluida la de repos-config.yml (los backends, por la raíz de este repo; `DOCS_ROOT`, por `gui_comun.rutas`) |
 | `git_app/utils/ui_loader.py` | carga de las vistas de `git_app/ui/` en tiempo de ejecución (fachada de `core/py-common/gui_comun/ui_loader.py`) |
-| `git_app/utils/theming.py` | temas QSS oscuro, claro y del sistema (fachada de `core/py-common/gui_comun/theming.py`) |
+| `git_app/utils/theming.py` | tema oscuro, claro o del sistema con el acento naranja (fachada de `core/py-common/gui_comun/diseno.py`) |
 | `git_app/utils/icons.py` | iconos SVG de `resources/icons/` (o los compilados con pyside6-rcc, si se generan; fachada de `core/py-common/gui_comun/icons.py`) |
 | `core/py-common/gui_comun/format.py` | formato de fechas, tamaños y duraciones |
 | `git_app/ui/` | vistas de Qt Designer: ventana, cuatro páginas y preferencias |
-| `resources/icons/`, `resources/themes/` | iconos SVG y hojas QSS |
+| `resources/icons/` | iconos SVG (se repintan con el tema) |
 | `../script_git_sync_respos/` | suite de terminal sync.sh y status.sh, dueña de repos-config.yml (en este repo; la localiza `git_app/utils/paths.py`) |
 | `../script_git_download_respos/` | suite de terminal de clonado desde GitHub (en este repo) |
 | `suite.yml` | manifiesto de la suite (genera el bloque de arriba) |

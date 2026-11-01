@@ -1,4 +1,4 @@
-"""conftest.py — utilidades de las pruebas de git-studio (sesión 9, 2026-10-27; venía de gui-suites/tests).
+"""conftest.py — utilidades de las pruebas de git-studio (sesión 9, 2026-10-27; venía del repo que reunía los studios, retirado).
 
 Cada prueba que abre la GUI corre en un proceso aparte con `QT_QPA_PLATFORM=offscreen` y un `XDG_CONFIG_HOME`
 temporal: QSettings no toca la configuración del autor. Nada escribe en el workspace.
