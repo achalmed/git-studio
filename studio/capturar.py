@@ -48,7 +48,13 @@ def main() -> int:
             elif origen.is_file():
                 shutil.copy2(origen, carpeta / "config" / nombre)
         if args.esquema:
-            env = entorno_con_esquema(Path(args.esquema).expanduser(), carpeta / "config")
+            # con QApplication (gui-comun 3.0) los controles los pinta el QStyle (Kvantum) con la paleta de su tema: el tema
+            # de Kvantum ha de ir a juego con el esquema forzado (LliphiOscuro.colors → LliphiOscuro), o salen claros
+            env = entorno_con_esquema(Path(args.esquema).expanduser(), carpeta / "config")    # copia Kvantum: después
+            tema = Path(args.esquema).stem
+            kv = carpeta / "config" / "Kvantum"
+            if (kv / tema).is_dir():
+                (kv / "kvantum.kvconfig").write_text(f"[General]\ntheme={tema}\n", encoding="utf-8")
         else:
             env = dict(os.environ, XDG_CONFIG_HOME=str(carpeta / "config"))
         env["XDG_CACHE_HOME"] = str(carpeta / "cache")

@@ -7,6 +7,10 @@ creado: 2026-11-01
 ---
 # Rediseño de Git Studio: un espacio de trabajo, no un panel
 
+> **Sustituido el 2026-11-02 por `reingenieria.md`**: el autor pidió que cada studio deje de parecerse a Dolphin; Git
+> Studio es ahora un cliente de control de versiones (grafo, diferencias lado a lado, lotes previsualizados) sobre
+> `VentanaBase` de `gui-comun` 3.0. Este documento queda como historia del diseño anterior.
+
 Respuesta al replanteamiento del autor del 2026-11-01: el primer prototipo QML trasladó la concepción anterior a una
 tecnología nueva; aquí se rediseña desde cero con criterios de producto de escritorio. Nada de esto está implementado:
 el prototipo vive fuera del repo y el código de `studio/` no ha cambiado. Siete entregables, en el orden pedido. El

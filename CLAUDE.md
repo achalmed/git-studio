@@ -5,8 +5,8 @@ estado: activo
 # CLAUDE.md — git-studio
 
 Guía para el asistente. Rige la del raíz (`~/Documents/CLAUDE.md`); aquí solo lo propio. `AGENTS.md` es un enlace
-a este archivo. Léase antes: `estado.md`, `README.md`, `docs/rediseno.md` (el diseño aprobado del studio) y el
-README de lo que se toque (`studio/README.md` o el de la herramienta).
+a este archivo. Léase antes: `estado.md`, `README.md`, `docs/reingenieria.md` (la arquitectura del studio desde el
+2026-11-02; `docs/rediseno.md` es la anterior) y el README de lo que se toque (`studio/README.md` o el de la herramienta).
 
 ## Reglas que no se negocian
 
@@ -17,9 +17,14 @@ README de lo que se toque (`studio/README.md` o el de la herramienta).
   herramienta y en su servicio de `studio/git_app/services/`, en el mismo commit.
 - **`script_git_sync_respos/repos-config.yml` es uno solo**: lo leen `sync.sh`, `status.sh` y la GUI, que lo
   reescribe entero al guardar. No se copia ni se crea otro, y no se presenta como registro de repos del workspace.
-- **Lo común de los studios es de `gui-comun`** (repo `~/Documents/gui-comun`, paquete `gui_comun` 2.x): la
-  ventana de trabajo y sus paneles (módulo QML `GuiComun`), las acciones, las tareas, la consola, los modelos. Un
-  arreglo ahí se hace en `gui-comun` y lo prueban los studios; aquí solo quedan `studio/git_app/utils/paths.py` y lo propio.
+- **Lo común de los studios es de `gui-comun`** (repo `~/Documents/gui-comun`, paquete `gui_comun` 3.x): la ventana
+  base (`VentanaBase`), los diálogos de archivos de KDE, `escritorio` (Dolphin), los errores presentables, las
+  acciones con su estado, las tareas, la consola, los modelos. Un arreglo ahí se hace en `gui-comun` y lo prueban los
+  studios; aquí solo queda lo propio de un cliente de Git (`studio/git_app/qml/componentes/`).
+- **Es un cliente de Git, no un explorador** (`docs/reingenieria.md`): el historial con su grafo y la diferencia lado a
+  lado son lo principal; la tabla de todos es el Panorama, para los lotes, que siempre se previsualizan antes de
+  ejecutarse. Lo que publica (push, sincronizar) se previsualiza con sus consecuencias; lo que no se puede deshacer
+  (descartar, borrar rama o etiqueta, abortar una fusión) se confirma; descartar un archivo nuevo lo manda a la papelera.
 - **Python no construye interfaz y QML no ejecuta procesos** (`gui-comun/docs/arquitectura-qml-kirigami.md` §4.2):
   los controladores (`studio/git_app/controladores/`) exponen modelos, propiedades y `@Slot`; el QML (`studio/git_app/qml/`) pinta
   y pide. Toda escritura pasa por `services/`; lo largo corre en `gui_comun.tareas` con progreso y cancelación.
@@ -42,4 +47,7 @@ python3 core/archivos.py validar git-studio
 python3 core/suites.py validar
 ```
 
-Con RAM limitada, la GUI se abre solo con `QT_QPA_PLATFORM=offscreen`; pytest nunca en `/tmp`.
+Con RAM limitada, la GUI se abre solo con `QT_QPA_PLATFORM=offscreen`; pytest nunca en `/tmp`. Las capturas, con
+datos de muestra y `HOME` temporal: `/usr/bin/python3 studio/capturar.py docs/figuras/x.png --muestra --pestana historial`
+(`--esquema <.colors>` elige también el tema de Kvantum a juego). Las pruebas de las suites de terminal
+(`tests/test_simulacion.py`) buscan `core/` subiendo carpetas: fallan en un worktree fuera de `~/Documents`.

@@ -9,8 +9,9 @@ estado: activo
 |---|---|---|---|
 | [decisiones.md](decisiones.md) | `decision` | `activo` | Decisiones de git-studio |
 | [rediseno.md](rediseno.md) | `doc` | `borrador` | Rediseño de Git Studio como espacio de trabajo profesional: auditoría del prototipo, referencias, arquitectura de información, distribución de la ventana, prototipo de alta fidelidad, componentes y justificación |
+| [reingenieria.md](reingenieria.md) | `doc` | `activo` | Reingeniería de Git Studio (2026-11-02): diagnóstico del studio de la fase 5, referencias y la arquitectura de un cliente de control de versiones |
 
-<sub>Bloque generado por `core/docs.py indice` desde el frontmatter de docs/ (2026-11-01); no se edita a mano.</sub>
+<sub>Bloque generado por `core/docs.py indice` desde el frontmatter de docs/ (2026-11-02); no se edita a mano.</sub>
 <!-- docs:fin -->
 
 

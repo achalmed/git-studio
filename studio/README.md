@@ -2,36 +2,44 @@
 tipo: readme
 estado: activo
 ---
-# studio/ — Git Studio, la aplicación de escritorio (QML + Kirigami sobre `gui-comun` 2.x)
+# studio/ — Git Studio, la aplicación de escritorio (QML + Kirigami sobre `gui-comun` 3.x)
 
 ## Qué es
 
-Un espacio de trabajo al estilo de Dolphin o Kate para los repositorios de `../script_git_sync_respos/repos-config.yml`
-(el único registro): la tabla de todos con su estado de un vistazo, las operaciones sobre la selección y los detalles
-del repositorio elegido. Diseño aprobado en `../docs/rediseno.md` (2026-11-01); es el piloto de la arquitectura QML
-de la familia (`~/Documents/gui-comun/docs/arquitectura-qml-kirigami.md`). Sin nombre ni logotipo dentro de la
-ventana; sin colores propios: el esquema, las fuentes y los iconos son los del escritorio.
+Un cliente de control de versiones para muchos repositorios, los de `../script_git_sync_respos/repos-config.yml` (el
+único registro). Desde la reingeniería del 2026-11-02 (`../docs/reingenieria.md`) no es una variación de Dolphin: el
+historial con su grafo y las diferencias lado a lado son lo principal, como en Sublime Merge, Fork o GitKraken; la
+tabla de todos queda como **Panorama**, para los lotes. Sin nombre ni logotipo dentro de la ventana; sin colores
+propios: el esquema, las fuentes y los iconos son los del escritorio.
 
-![Git Studio en Lliphi Oscuro](../docs/figuras/git-studio-oscuro.png)
+![Git Studio: Cambios, en Lliphi Oscuro](../docs/figuras/git-studio-cambios-oscuro.png)
 
 | región | qué hay |
 |---|---|
-| menú | Archivo · Editar · Ver · Repositorio · Herramientas · Ajustes · Ayuda: todas las órdenes con sus atajos |
-| barra | Analizar estado (F5) · Obtener · Enviar · Sincronizar… (Ctrl+Mayús+S) · Confirmar cambios… (Ctrl+Intro) · filtro (Ctrl+F) · paneles (F9 · F11 · F4) |
-| navegación (F9) | filtros por estado (Todos, Con cambios, Sin enviar, Por traer, Con problemas, Desactivados) y grupos por prefijo de ruta, con contador |
-| tabla | Repositorio · Rama · Estado (emblema y color semántico) · Cambios · ↑ · ↓ · Último commit · Actividad (Ruta y Remoto en Ver › Columnas); ordenable, columnas redimensionables, selección múltiple, menú contextual, doble clic abre los detalles, Supr quita |
-| detalles (F11) | Resumen · Cambios (con el mensaje de commit al pie) · Historial · Ramas · Conflictos (solo si hay); Abrir en Dolphin, Abrir terminal aquí (Mayús+F4) |
-| panel inferior (F4) | Salida (lo que escribe cada operación, íntegro, con resaltado) · Registro · Resultados (el resultado por repositorio de la última operación) |
-| barra de estado | resumen de la colección · tarea en curso con progreso y cancelar · repositorio y rama seleccionados |
-| paleta (Ctrl+Alt+I · Ctrl+K) | cualquier orden o «Ir a <repositorio>» por su nombre |
+| menú | Archivo · Editar · Ver · Repositorio · Rama · Herramientas · Ajustes · Ayuda: todas las órdenes con sus atajos |
+| repositorios (F9) | búsqueda (Ctrl+F), filtros por estado con contador, los repos por grupo con su emblema, rama, cambios y ↑↓; «Panorama de todos» (Ctrl+0); añadir (Ctrl+N) y clonar (Ctrl+Mayús+N) |
+| cabecera del repo | nombre y ruta, rama actual (menú para cambiar), remoto que sigue, «fusión en curso»; Traer (Ctrl+Mayús+F), Obtener ↓n (Ctrl+Mayús+L), Enviar ↑n (Ctrl+Mayús+P), Sincronizar (Ctrl+Mayús+S), Dolphin, terminal (Mayús+F4) |
+| Cambios (Ctrl+1) | no preparados y preparados por archivo (botón, Intro; Supr descarta) y por trozo, la diferencia lado a lado, el commit: resumen (guía 50), descripción, «Modificar el último commit», Confirmar (Ctrl+Intro) |
+| Historial (Ctrl+2) | el grafo de carriles de todas las ramas con HEAD, ramas y etiquetas sobre cada commit; el commit elegido con sus archivos y su diferencia; Ctrl+clic en otro compara los dos; crear rama o etiqueta en un commit |
+| Ramas y etiquetas (Ctrl+3) | locales con su remoto y ↑↓, remotas, etiquetas; cambiar (doble clic), seguir una remota, crear, fusionar en la actual, borrar; crear y borrar etiquetas |
+| Conflictos (Ctrl+4, si hay) | la versión nuestra y la suya lado a lado y el archivo con sus marcas; usar una, abrir en el editor, marcar resuelto; abortar la fusión |
+| Panorama (Ctrl+0) | la tabla de todos (ordenable, columnas en Ver › Columnas del panorama, selección múltiple, menú contextual) |
+| salida (F4) | Salida de cada orden, íntegra · Registro · Resultados por repositorio |
+| barra de estado | resumen de la colección · tarea en curso (con su estado: escritura, publicación…) · repo y rama |
+| paleta (Ctrl+Alt+I · Ctrl+K) | cualquier orden o «Ir a <repositorio>» |
 
-Operaciones: analizar (con `git fetch` opcional; el último análisis queda en caché y se ve al abrir), obtener (pull),
-enviar (push), sincronizar (pull → add → commit → push sobre la selección o todos los habilitados, con mensaje, «solo
-verificar» y «sin pull», o el `sync.sh` original), confirmar (add -A + commit en el repositorio actual), cambiar o crear
-rama, administrar remotos, añadir, configurar, activar o desactivar y quitar repositorios del registro, clonar desde
-GitHub (diálogo en dos pasos con la lista marcable y las opciones del clonador, con alta en el registro), informes de
-estado en Markdown o CSV con actividad reciente (vista alternativa del centro), estadísticas de actividad, y las
-preferencias (GitHub y clonado, estado, informes).
+| Historial (Lliphi Oscuro) | Lote con previsualización (Lliphi Claro) |
+|---|---|
+| ![Historial](../docs/figuras/git-studio-historial-oscuro.png) | ![Sincronizar](../docs/figuras/git-studio-lote-claro.png) |
+
+Operaciones: actualizar (F5: el repo abierto y el estado de todos, sin red; el último análisis queda en caché), traer,
+obtener, enviar y sincronizar **con previsualización** (el plan por repositorio: qué se trae, se confirma, se envía o se
+salta y por qué; enviar verifica después que no quede nada por enviar), sincronizar con mensaje, «solo verificar», «sin
+pull» o el `sync.sh` original, preparar y quitar por archivo y por trozo, descartar (confirmado; un archivo nuevo va a
+la papelera), confirmar y modificar el último commit, ramas y etiquetas, resolver conflictos, administrar remotos,
+añadir, configurar, activar o desactivar y quitar repositorios del registro (confirmado), clonar desde GitHub,
+informes de estado en Markdown o CSV y estadísticas de actividad, y las preferencias. Los errores de git se presentan
+con su causa probable, el recurso y qué hacer (el detalle, desplegable; la salida, íntegra en F4).
 
 ## Uso
 
@@ -43,8 +51,8 @@ tests/run.sh                               # pruebas (sin pantalla, repos tempor
 
 Requisitos: el Python y el Qt del sistema (Kubuntu 26.04): `python3-pyside6.qtquick`, `python3-pyside6.qtquickcontrols2`,
 `qml6-module-org-kde-kirigami`, `qml6-module-org-kde-kirigamiaddons-formcard`, `qml6-module-org-kde-desktop`,
-`qml6-module-org-kde-syntaxhighlighting`, `qml6-module-qtquick-dialogs`; `gui-comun` 2.x (en `~/Documents/gui-comun` o
-por pip). El PySide6 de pip no carga Kirigami.
+`qml6-module-org-kde-syntaxhighlighting`, `qml6-module-qtquick-dialogs`, `python3-pyside6.qtwidgets` (la `QApplication` del
+diálogo de archivos de KDE); `gui-comun` 3.x (en `~/Documents/gui-comun` o por pip). El PySide6 de pip no carga Kirigami.
 
 ## Estructura
 
@@ -52,10 +60,11 @@ por pip). El PySide6 de pip no carga Kirigami.
 |---|---|
 | `main.py` | entrada, sin lógica; `/usr/bin/python3` |
 | `git_app/aplicacion.py` | arma la aplicación: servicios, controladores, el registro de acciones (menú, barra, atajos, paleta) y carga `git_app/qml/Main.qml` |
-| `git_app/controladores/` | `repositorios` (registro, análisis, caché, filtros, detalles), `operaciones` (pull, push, sync, confirmar), `clonado`, `informes`, `ajustes`: los QObject que QML ve como `studio.<nombre>` |
+| `git_app/controladores/` | `repositorios` (registro, análisis, caché, filtros, detalles), `espacio` (el repo abierto: cambios por archivo y trozo, diferencias, commit, grafo, ramas, etiquetas, conflictos, traer), `operaciones` (lotes con previsualización: pull, push, sync; confirmar), `clonado`, `informes`, `ajustes`: los QObject que QML ve como `studio.<nombre>` |
 | `git_app/modelos/repos.py` | la tabla: `QAbstractTableModel` con roles semánticos (nivel, emblema, habilitado, grupo) |
-| `git_app/services/` | la lógica, sin Qt: git, estado, sincronización, clonado, GitHub, informes, registro, preferencias (ports de las herramientas de terminal) |
-| `git_app/qml/Main.qml` · `componentes/` · `paginas/` | la ventana (`GuiComun.VentanaStudio`) y sus ranuras; diálogos y listas propias; la vista de informes |
+| `git_app/services/` | la lógica, sin Qt: git (la única puerta a git), estado, sincronización, clonado, GitHub, informes, registro, preferencias (ports de las herramientas de terminal); `diferencias` (lado a lado, parche de un trozo) y `grafo` (carriles), puros; `papelera` |
+| `git_app/qml/Main.qml` · `componentes/` · `paginas/` | la ventana (`GuiComun.VentanaBase`): panel de repositorios, cabecera, vistas Cambios · Historial · Ramas · Conflictos · Panorama, diferencia lado a lado, grafo, diálogos (lote, nombre, clonar…); la vista de informes |
+| `muestra.py` · `capturar.py` | repositorios inventados en una carpeta temporal · capturas para la documentación (`--muestra`: con ellos y `HOME` temporal) |
 | `git_app/recursos/marca.svg` | el icono del lanzador (lo único con el acento del studio) |
 | `git_app/utils/paths.py` | rutas canónicas: backends por la raíz del repo, `repos-config.yml` compartido |
 | `reports/` | informes por omisión (ignorado por git) |

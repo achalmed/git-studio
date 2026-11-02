@@ -1,7 +1,7 @@
 ---
 tipo: estado
 estado: activo
-actualizado: 2026-11-01
+actualizado: 2026-11-02
 ---
 # estado.md — git-studio (privado y sin remoto)
 
@@ -12,6 +12,7 @@ Lo primero que se lee y lo último que se escribe en cada sesión (regla 10 de l
 
 | fecha | qué | dónde se ve |
 |---|---|---|
+| 2026-11-02 | **Reingeniería (carril A, pieza 2)**: Git Studio pasa de variación de Dolphin a cliente de control de versiones sobre `gui-comun` 3.0 (`VentanaBase`): panel de repositorios; cabecera del repo con rama, remoto, traer · obtener · enviar · sincronizar; Cambios (preparar y quitar por archivo y por trozo, descartar, diferencia lado a lado, commit con descripción y amend), Historial (grafo de carriles, commit, comparación de dos), Ramas y etiquetas (seguimiento, cambiar, crear, fusionar, borrar), Conflictos (nuestra y suya lado a lado, usar una, abortar); Panorama con lotes **previsualizados** (enviar verifica ↑0); errores presentables, estados de operación, Dolphin por `escritorio`, diálogos de KDE; atajos de Git; 44 pruebas (+ las 2 de las suites de terminal, que solo pasan en `~/Documents`); capturas con repos de muestra. Rama `wip/2026-11-02-reingenieria` (worktree `~/.cache/reingenieria/git-studio`), sin fusionar ni empujar | `docs/reingenieria.md`; `docs/figuras/git-studio-*.png` (antes en `docs/figuras/antes/`); `studio/README.md` |
 | 2026-11-01 | El autor dio por buenas las fases 2 y 3 con las capturas: `wip/2026-11-01-qml` fusionada a `main` (`b1965e5`) y retirada; `gui-comun` 2.0.1 en su remoto. Sigue la P3 en la sesión real | `git log` |
 | 2026-11-01 | **Piloto QML + Kirigami (fase 3)**: `studio/` reescrito según `docs/rediseno.md` sobre `gui-comun` 2.0 (rama `wip/2026-11-01-qml`): una sola ventana de trabajo (`GuiComun.VentanaStudio`) con navegación por estado y grupos, tabla densa con emblemas y color semántico, detalles (Resumen, Cambios con el commit al pie, Historial, Ramas, Conflictos si hay), panel inferior (Salida, Registro, Resultados), barra de estado, paleta; Sincronizar como operación con sus opciones y el `sync.sh` original, Clonar en dos pasos, Informes como vista alternativa, Añadir/Configurar/Quitar/Activar, ramas, remotos, preferencias; `main.py` sin lógica, `aplicacion.py`, `controladores/`, `modelos/`, `services/` intactos (más consultas de detalle); corre con `/usr/bin/python3` (`main.py`, `install.sh`, `suite.yml`, `.desktop`); 30 pruebas (`tests/run.sh`: modelos y controladores sobre repos temporales, cada QML y `--smoke` con el Python del sistema); capturas reales en Lliphi Claro y Oscuro y con la paleta; `CLAUDE.md`, READMEs y `docs/decisiones.md` §5 al día | `docs/figuras/git-studio-{claro,oscuro,paleta}.png`; `studio/README.md`; `/usr/bin/python3 studio/main.py` |
 | 2026-11-01 | Corrección en el servicio y la herramienta (`decisiones.md` §1): `count_uncommitted` y `git_count_uncommitted` cuentan con `--porcelain`; con `--short` el `status.branch=true` del autor añadía la línea de rama y marcaba 23 de 24 repos como «CAMBIOS SIN COMMIT» (hoy: 18 sincronizados · 5 con cambios) | `studio/git_app/services/git_service.py`; `script_git_sync_respos/lib/git_ops.sh` |
@@ -23,6 +24,13 @@ Lo primero que se lee y lo último que se escribe en cada sesión (regla 10 de l
 nada en curso
 
 ## Por hacer
+
+- 2026-11-02 · dueño: **el autor** · probar la reingeniería en la sesión real con sus repositorios (`/usr/bin/python3
+  studio/main.py` tras la fusión): preparar por trozo, descartar (va a la papelera si es nuevo), el grafo de un repo
+  grande (se cargan 400 commits y «Cargar más»), los lotes previsualizados. Lo que quedó fuera de la jornada: stash,
+  rebase interactivo, cherry-pick, blame, preparar líneas sueltas dentro de un trozo, editar el resultado de un conflicto
+  dentro de la ventana (se abre en el editor del escritorio).
+- 2026-11-02 · dueño: director · `docs/rediseno.md` pasa a `historial/` (sustituido por `docs/reingenieria.md`).
 
 - 2026-11-01 · dueño: **el autor** · **P3, validar el piloto** antes de pasar al resto de la familia (fase 5: Filesystem,
   Dotfiles, Huella, LaTeX, Biblioteca, Quarto, Simuladores, Raphi, Lliphi): rendimiento (análisis de 24 repos sin

@@ -135,7 +135,22 @@ Sobre `VentanaBase` (sin navegación, tabla, detalles ni consola impuestos):
   Ctrl+Mayús+B nueva rama, F4 salida, F11 pantalla completa, Ctrl+F buscar repositorio; en las listas de archivos,
   Intro prepara o quita y Supr descarta.
 
-## 4. Lo que queda fuera
+## 4. El resultado (capturas con repositorios de muestra, `HOME` temporal)
+
+| Cambios: por archivo y por trozo, lado a lado | Historial: el grafo y un commit |
+|---|---|
+| ![Cambios en Lliphi Oscuro](figuras/git-studio-cambios-oscuro.png) | ![Historial en Lliphi Oscuro](figuras/git-studio-historial-oscuro.png) |
+| ![Cambios en Lliphi Claro](figuras/git-studio-cambios-claro.png) | ![Historial en Lliphi Claro](figuras/git-studio-historial-claro.png) |
+
+| Conflictos lado a lado | Ramas y etiquetas | Sincronizar con previsualización |
+|---|---|---|
+| ![Conflictos](figuras/git-studio-conflictos-oscuro.png) | ![Ramas](figuras/git-studio-ramas-claro.png) | ![Lote](figuras/git-studio-lote-claro.png) |
+
+Antes y después: la de antes (arriba, §1) es la tabla de Dolphin con un panel de detalles; la de ahora se reconoce
+como un cliente de Git aunque se le quite el nombre (el criterio del autor). Las capturas se regeneran con
+`studio/capturar.py --muestra` (`studio/muestra.py` crea los repositorios inventados).
+
+## 5. Lo que queda fuera
 
 - Rebase interactivo, stash, cherry-pick y blame: fuera de esta jornada (anotados en `estado.md`).
 - Preparar líneas sueltas (dentro de un trozo): se prepara el trozo entero.
