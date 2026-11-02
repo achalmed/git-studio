@@ -2,147 +2,60 @@
 tipo: readme
 estado: activo
 ---
-# studio/ — Git Studio, aplicación de escritorio para ver el estado, sincronizar y clonar los repos de su registro
-<!-- suite:inicio -->
-**Suite `git_studio`** · objetivo *sistema* · estado *activo* · python · interfaz gui
-
-Aplicación de escritorio (PySide6) para administrar los repositorios del workspace: estado, sincronización, clonado y reportes (repos-config.yml).
-
-- Escribe en: git · simula por defecto: no
-- Depende de: PySide6, git
-
-Comandos:
-
-```bash
-main.py
-main.py --smoke
-```
-
-<sub>Bloque generado desde `suite.yml` por `core/suites.py generar` (2026-10-04); no se edita a mano.</sub>
-<!-- suite:fin -->
+# studio/ — Git Studio, la aplicación de escritorio (QML + Kirigami sobre `gui-comun` 2.x)
 
 ## Qué es
 
-Aplicación PySide6 con cinco páginas (Dashboard, Repositorios, Sincronizar, Clonar y Reportes), una consola
-acoplada y un diálogo de preferencias. Trabaja sobre los repos que lista
-`../script_git_sync_respos/repos-config.yml`, el inventario propio de Git Studio (ver Límite honesto), y
-porta a Python la lógica de sus dos backends de terminal, que siguen funcionando por su cuenta:
-`../script_git_sync_respos/` (sincronizar y estado) y
-`../script_git_download_respos/` (clonar desde GitHub).
+Un espacio de trabajo al estilo de Dolphin o Kate para los repositorios de `../script_git_sync_respos/repos-config.yml`
+(el único registro): la tabla de todos con su estado de un vistazo, las operaciones sobre la selección y los detalles
+del repositorio elegido. Diseño aprobado en `../docs/rediseno.md` (2026-11-01); es el piloto de la arquitectura QML
+de la familia (`~/Documents/gui-comun/docs/arquitectura-qml-kirigami.md`). Sin nombre ni logotipo dentro de la
+ventana; sin colores propios: el esquema, las fuentes y los iconos son los del escritorio.
 
-Qué escribe y dónde:
+![Git Studio en Lliphi Oscuro](../docs/figuras/git-studio-oscuro.png)
 
-- **En los repos**: Sincronizar hace `git pull`, `git add -A`, `git commit` y `git push` de verdad; Clonar crea
-  una carpeta por repo en el destino elegido y, con «snapshot», le borra `.git`.
-- **En `../script_git_sync_respos/repos-config.yml`**: lo reescribe entero al añadir, quitar o habilitar un
-  repo, al cambiar la carpeta base y al registrar los repos recién clonados.
-- **Reportes** Markdown o CSV, por defecto en la carpeta `reports` de esta herramienta (se crea al generar el
-  primero; git la ignora; se cambia en Preferencias).
-- **Preferencias e historial** de operaciones y reportes en QSettings del usuario (aplicación `GitStudio`).
-  El token de GitHub no se guarda: se lee de `GITHUB_TOKEN` o del campo de la página Clonar, por sesión.
+| región | qué hay |
+|---|---|
+| menú | Archivo · Editar · Ver · Repositorio · Herramientas · Ajustes · Ayuda: todas las órdenes con sus atajos |
+| barra | Analizar estado (F5) · Obtener · Enviar · Sincronizar… (Ctrl+Mayús+S) · Confirmar cambios… (Ctrl+Intro) · filtro (Ctrl+F) · paneles (F9 · F11 · F4) |
+| navegación (F9) | filtros por estado (Todos, Con cambios, Sin enviar, Por traer, Con problemas, Desactivados) y grupos por prefijo de ruta, con contador |
+| tabla | Repositorio · Rama · Estado (emblema y color semántico) · Cambios · ↑ · ↓ · Último commit · Actividad (Ruta y Remoto en Ver › Columnas); ordenable, columnas redimensionables, selección múltiple, menú contextual, doble clic abre los detalles, Supr quita |
+| detalles (F11) | Resumen · Cambios (con el mensaje de commit al pie) · Historial · Ramas · Conflictos (solo si hay); Abrir en Dolphin, Abrir terminal aquí (Mayús+F4) |
+| panel inferior (F4) | Salida (lo que escribe cada operación, íntegro, con resaltado) · Registro · Resultados (el resultado por repositorio de la última operación) |
+| barra de estado | resumen de la colección · tarea en curso con progreso y cancelar · repositorio y rama seleccionados |
+| paleta (Ctrl+Alt+I · Ctrl+K) | cualquier orden o «Ir a <repositorio>» por su nombre |
 
-No simula por defecto. Las vistas previas son la casilla «solo verificar» de Sincronizar (equivale a
-`../script_git_sync_respos/sync.sh --check`), la tabla de Repositorios y la casilla «dry-run» de
-Clonar. No gestiona ramas, etiquetas ni remotos: si la rama activa no es la del registro, sincroniza la
-activa y lo avisa, sin `checkout`.
+Operaciones: analizar (con `git fetch` opcional; el último análisis queda en caché y se ve al abrir), obtener (pull),
+enviar (push), sincronizar (pull → add → commit → push sobre la selección o todos los habilitados, con mensaje, «solo
+verificar» y «sin pull», o el `sync.sh` original), confirmar (add -A + commit en el repositorio actual), cambiar o crear
+rama, administrar remotos, añadir, configurar, activar o desactivar y quitar repositorios del registro, clonar desde
+GitHub (diálogo en dos pasos con la lista marcable y las opciones del clonador, con alta en el registro), informes de
+estado en Markdown o CSV con actividad reciente (vista alternativa del centro), estadísticas de actividad, y las
+preferencias (GitHub y clonado, estado, informes).
 
 ## Uso
 
 ```bash
-python3 studio/main.py         # desde git-studio/: abre la aplicación
-python3 studio/main.py --smoke # construye la interfaz y sale (prueba de humo)
+/usr/bin/python3 studio/main.py            # desde ~/Documents/git-studio; --smoke la abre y la cierra
+./install.sh                               # el acceso directo en el menú de aplicaciones (-n simula; --quitar)
+tests/run.sh                               # pruebas (sin pantalla, repos temporales)
 ```
 
-La ventana sigue el diseño común de los studios (`gui-comun` (paquete `gui_comun`), decisiones §2.11 de `core`): barra lateral
-con la marca, plegable a solo iconos; tema claro, oscuro o el del sistema; la consola, oculta hasta que se pide, y un
-aviso en la esquina cuando una tarea termina o falla.
-
-| atajo | qué hace |
-|---|---|
-| Ctrl+K | paleta de comandos: escribir el nombre de una página o una acción y pulsar Intro |
-| Ctrl+1 … Ctrl+9 | ir a la página de ese número de la barra lateral |
-| Ctrl+J | mostrar u ocultar la consola (también el botón «Consola» de la barra de estado) |
-| Ctrl+B | plegar o desplegar la barra lateral |
-| Ctrl+Mayús+L | pasar de tema claro a oscuro y al revés |
-| Ctrl+, | preferencias |
-
-| opción | qué hace |
-|---|---|
-| `--smoke` | construye la ventana y sale en cuanto arranca el bucle de eventos |
-
-Requisitos: Python ≥ 3.10, PySide6 y `git`. Los backends no necesitan PySide6.
-
-| página | qué hace | controller | service |
-|---|---|---|---|
-| Dashboard | resumen del último análisis de estado, repos que necesitan atención, operaciones recientes | `git_app/controllers/dashboard_controller.py` | `gui-comun/gui_comun/history_service.py` |
-| Repositorios | tabla de estado (con `git fetch` opcional); alta, baja y habilitación de repos; carpeta base; abrir la carpeta; pasar la selección a Sincronizar | `git_app/controllers/repos_controller.py` | `git_app/services/status_service.py`, `git_app/services/config_service.py` |
-| Sincronizar | pull → add → commit → push sobre los repos marcados; «solo verificar» y «sin pull»; un botón ejecuta sync.sh con las mismas opciones y muestra su salida en la consola | `git_app/controllers/sync_controller.py` | `git_app/services/sync_service.py` |
-| Clonar | lista los repos de un usuario de GitHub y clona los marcados con profundidad, protocolo, rama, exclusiones, forks, snapshot sin `.git` y dry-run; registra los clonados | `git_app/controllers/clone_controller.py` | `git_app/services/github_service.py`, `git_app/services/clone_service.py` |
-| Reportes | genera el reporte de estado en Markdown o CSV, lista los generados, los abre o los borra | `git_app/controllers/reports_controller.py` | `git_app/services/report_service.py` |
-
-Preferencias (menú): usuario de GitHub, protocolo y profundidad por defecto, días de actividad, formato y
-carpeta de reportes, `fetch` antes del estado, tema y tamaño de iconos.
+Requisitos: el Python y el Qt del sistema (Kubuntu 26.04): `python3-pyside6.qtquick`, `python3-pyside6.qtquickcontrols2`,
+`qml6-module-org-kde-kirigami`, `qml6-module-org-kde-kirigamiaddons-formcard`, `qml6-module-org-kde-desktop`,
+`qml6-module-org-kde-syntaxhighlighting`, `qml6-module-qtquick-dialogs`; `gui-comun` 2.x (en `~/Documents/gui-comun` o
+por pip). El PySide6 de pip no carga Kirigami.
 
 ## Estructura
 
-| archivo | qué hace |
+| carpeta / archivo | qué es |
 |---|---|
-| `main.py` | crea la `QApplication`, aplica el tema guardado y abre la ventana |
-| `git_app/main_window.py` | barra lateral, pila de páginas, consola acoplada, menús y registro de workers activos |
-| `git_app/context.py` | `AppContext`: servicios compartidos, navegación y último análisis de estado |
-| `git_app/controllers/base.py` | clase base de los controladores de página |
-| `git_app/controllers/` (resto) | un controlador por página (tabla de Uso) |
-| `git_app/dialogs/preferences_dialog.py` | diálogo de preferencias sobre `git_app/ui/dialog_preferences.ui` |
-| `git_app/models/repo_status_model.py` | modelo de tabla del estado de los repos, con el color por estado |
-| `git_app/services/git_service.py` | única implementación de comandos git de la aplicación |
-| `git_app/services/config_service.py` | lee y reescribe repos-config.yml con el formato que entiende el parser Bash |
-| `git_app/services/status_service.py` | estado por repo (cambios, ahead/behind con `fetch` previo) y actividad reciente |
-| `git_app/services/sync_service.py` | motor de sincronización, port de `../script_git_sync_respos/lib/sync_engine.sh` |
-| `git_app/services/clone_service.py` | clonado, exclusiones, forks, snapshot y dry-run, port de `../script_git_download_respos/lib/cloner.sh` |
-| `git_app/services/github_service.py` | lista paginada de repos por la API de GitHub, con `urllib` |
-| `git_app/services/report_service.py` | escribe el reporte en Markdown o CSV |
-| `git_app/services/settings_service.py` | preferencias en QSettings, sobre `gui-comun/gui_comun/ajustes.py` |
-| `gui-comun/gui_comun/history_service.py` | historial de operaciones y reportes en QSettings |
-| `gui-comun/gui_comun/workers/function_worker.py` | hilo para funciones Python, con progreso y cancelación |
-| `gui-comun/gui_comun/workers/process_worker.py` | hilo para procesos externos (sync.sh), con su salida en la consola |
-| `gui-comun/gui_comun/widgets/console_dock.py` | consola, registro y barra de progreso con cancelar |
-| `git_app/utils/paths.py` | rutas del studio y de sus backends, incluida la de repos-config.yml (los backends, por la raíz de este repo; `DOCS_ROOT`, por `gui_comun.rutas`) |
-| `git_app/utils/ui_loader.py` | carga de las vistas de `git_app/ui/` en tiempo de ejecución (fachada de `gui-comun/gui_comun/ui_loader.py`) |
-| `git_app/utils/theming.py` | tema oscuro, claro o del sistema con el acento naranja (fachada de `gui-comun/gui_comun/diseno.py`) |
-| `git_app/utils/icons.py` | iconos SVG de `resources/icons/` (o los compilados con pyside6-rcc, si se generan; fachada de `gui-comun/gui_comun/icons.py`) |
-| `gui-comun/gui_comun/format.py` | formato de fechas, tamaños y duraciones |
-| `git_app/ui/` | vistas de Qt Designer: ventana, cuatro páginas y preferencias |
-| `resources/icons/` | iconos SVG (se repintan con el tema) |
-| `../script_git_sync_respos/` | suite de terminal sync.sh y status.sh, dueña de repos-config.yml (en este repo; la localiza `git_app/utils/paths.py`) |
-| `../script_git_download_respos/` | suite de terminal de clonado desde GitHub (en este repo) |
-| `suite.yml` | manifiesto de la suite (genera el bloque de arriba) |
-
-## Límite honesto
-
-- **El registro (repos-config.yml) es el inventario propio de Git Studio, no el del workspace.** Lo leen
-  sync.sh, status.sh y la GUI; está escrito a mano, es paralelo al manifiesto del workspace
-  (`meta/workspace.yml`, fuera de este repo) y no coincide con él. Si debe generarse desde allí está por
-  decidir: ver `../estado.md` §Por hacer.
-- **La GUI reescribe el registro entero** cada vez que lo guarda: pierde los comentarios y deja un cambio en
-  este repo (ver `../estado.md` §Por hacer).
-- **El parser del registro es estricto**: `- name:` con dos espacios delante, `branch:` y `enabled:` con
-  cuatro, sin comillas ni anidación, y **sin comentarios en la misma línea de una entrada**: el comentario pasa
-  a formar parte del nombre y ese repo no se encuentra. Hoy le ocurre a la entrada de «docencia/docencia» (ver
-  `../estado.md` §Por hacer).
-- **La GUI y sync.sh no detectan los cambios igual**: `git_app/services/git_service.py` usa
-  `git status --porcelain` y ve los archivos nuevos sin seguimiento; sync.sh usa `git diff-index` y no los ve.
-  El botón que ejecuta sync.sh puede dar «sin cambios» donde la página no.
-- **Los servicios son ports, no los mismos módulos**: un cambio de comportamiento se hace en el backend y en
-  el servicio que lo porta (`../docs/decisiones.md` §1). Desde la ola 4 (fase B) los workers, la consola, el historial,
-  el formato, el tema, los iconos, el cargador de `.ui` y la base de ajustes se comparten con Filesystem Studio en
-  `gui_comun` del repo `gui-comun/` (antes eran copias; `../docs/decisiones.md` §3).
-- **Un repo se reconoce por una carpeta `.git`**: si `.git` es un archivo (worktree, submódulo con el gitdir
-  fuera) se rechaza como «no es un repositorio Git».
-- **Clonar solo habla con GitHub** y consulta `users/<usuario>/repos`, que lista los repos públicos; no está
-  verificado contra la API si un token cambia eso. El usuario por defecto está escrito en
-  `git_app/services/settings_service.py` y se cambia en la página o en Preferencias. Los clonados solo se registran
-  si el destino coincide con `base_directory`.
-- **Abrir carpeta y abrir reporte llaman a `xdg-open`** desde el controlador; fuera de un escritorio Linux no
-  funcionan. «Eliminar» en Reportes borra el archivo, no solo la entrada del historial.
-- **La prueba automática solo abre la ventana** (`tests/run.sh -k studio`, sin pantalla), comprueba que los backends
-  existen y que el registro es el mismo `repos-config.yml` de la suite CLI; no prueba sincronizar ni clonar.
+| `main.py` | entrada, sin lógica; `/usr/bin/python3` |
+| `git_app/aplicacion.py` | arma la aplicación: servicios, controladores, el registro de acciones (menú, barra, atajos, paleta) y carga `git_app/qml/Main.qml` |
+| `git_app/controladores/` | `repositorios` (registro, análisis, caché, filtros, detalles), `operaciones` (pull, push, sync, confirmar), `clonado`, `informes`, `ajustes`: los QObject que QML ve como `studio.<nombre>` |
+| `git_app/modelos/repos.py` | la tabla: `QAbstractTableModel` con roles semánticos (nivel, emblema, habilitado, grupo) |
+| `git_app/services/` | la lógica, sin Qt: git, estado, sincronización, clonado, GitHub, informes, registro, preferencias (ports de las herramientas de terminal) |
+| `git_app/qml/Main.qml` · `componentes/` · `paginas/` | la ventana (`GuiComun.VentanaStudio`) y sus ranuras; diálogos y listas propias; la vista de informes |
+| `git_app/recursos/marca.svg` | el icono del lanzador (lo único con el acento del studio) |
+| `git_app/utils/paths.py` | rutas canónicas: backends por la raíz del repo, `repos-config.yml` compartido |
+| `reports/` | informes por omisión (ignorado por git) |

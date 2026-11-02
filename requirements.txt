@@ -1,2 +1,6 @@
-# requirements.txt — dependencias de Git Studio (PySide6/Qt6). Las dos herramientas de terminal solo necesitan bash, git y curl.
-PySide6==6.9.2
+# requirements.txt — Git Studio corre con el Python y el Qt del sistema (Kubuntu 26.04; el PySide6 de pip no carga Kirigami):
+#   sudo apt install python3-pyside6.qtcore python3-pyside6.qtgui python3-pyside6.qtqml python3-pyside6.qtquick \
+#        python3-pyside6.qtquickcontrols2 qml6-module-org-kde-kirigami qml6-module-org-kde-kirigamiaddons-formcard \
+#        qml6-module-org-kde-desktop qml6-module-org-kde-syntaxhighlighting qml6-module-qtquick-dialogs
+# gui-comun (>= 2.0) se encuentra en el espacio de trabajo (../gui-comun) o se instala con pip:
+gui-comun>=2.0

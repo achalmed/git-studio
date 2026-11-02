@@ -1,17 +1,18 @@
-# studio/suite.yml — suite git_studio: Aplicación de escritorio (PySide6) para administrar los repositorios del workspace: estado, sincronización, clonado y reportes (repos-config.yml).
+# studio/suite.yml — suite git_studio: Aplicación de escritorio (QML + Kirigami sobre gui-comun) para administrar los repositorios del workspace: estado, sincronización, clonado e informes (repos-config.yml).
 # Contrato: core/suite.schema.yml; core/suites.py validar lo comprueba y generar escribe los índices y README.
 id: git_studio
 objetivo: sistema
-resumen: 'Aplicación de escritorio (PySide6) para administrar los repositorios del workspace: estado, sincronización, clonado y reportes (repos-config.yml).'
+resumen: 'Aplicación de escritorio (QML + Kirigami sobre gui-comun) para administrar los repositorios del workspace: estado, sincronización, clonado e informes (repos-config.yml).'
 escribe_en:
 - git
 simula_por_defecto: false
-pruebas: tests/run.sh -k studio   # desde la raíz del repo: abre la ventana sin pantalla y encuentra sus backends en el repo (sesión 9, 2026-10-27)
+pruebas: tests/run.sh -k studio   # desde la raíz del repo: abre la ventana sin pantalla con /usr/bin/python3 y encuentra sus backends en el repo
 comandos:
-- main.py
+- main.py             # ejecutable; su intérprete es /usr/bin/python3 (el Qt del sistema, con Kirigami)
 - main.py --smoke
 estado: activo
 interfaz: gui
 depende_de:
-- PySide6
+- python3-pyside6 (sistema)
+- qml6-module-org-kde-kirigami
 - git

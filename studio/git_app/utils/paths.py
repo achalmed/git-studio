@@ -1,7 +1,7 @@
 """
 git_app/utils/paths.py — Rutas canónicas de Git Studio.
 
-Las propias (ui/, resources/, reports/) cuelgan de la carpeta del studio; las de los backends salen de
+Las propias (qml/, recursos/, reports/) cuelgan de la carpeta del studio; las de los backends salen de
 la raíz de este repo (git-studio): son sus suites de primer nivel, junto a studio/ (sesión 9, 2026-10-27).
 La raíz del workspace (DOCS_ROOT) sale de core/env por gui_comun.rutas.
 """
@@ -13,9 +13,8 @@ from gui_comun import rutas
 PROJECT_ROOT = Path(__file__).resolve().parents[2]       # git-studio/studio
 REPO = PROJECT_ROOT.parent                                # git-studio
 APP_DIR = PROJECT_ROOT / "git_app"
-UI_DIR = APP_DIR / "ui"
-RESOURCES_DIR = PROJECT_ROOT / "resources"
-ICONS_DIR = RESOURCES_DIR / "icons"
+QML_DIR = APP_DIR / "qml"
+RECURSOS_DIR = APP_DIR / "recursos"
 REPORTS_DIR = PROJECT_ROOT / "reports"                    # ignorado por git
 DOCS_ROOT = rutas.docs_root()
 

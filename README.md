@@ -18,20 +18,21 @@ Suites de esta carpeta (3); índice global en `meta/INDICE_SCRIPTS.md`. Patrón:
 
 ## Qué es
 
-**Git Studio** es una aplicación de escritorio (PySide6) para ver el estado de los repos de su registro,
-sincronizarlos (pull → commit → push) y clonar desde GitHub. Su lógica vive aquí mismo, en dos herramientas de
-terminal que siguen funcionando por su cuenta:
+**Git Studio** es una aplicación de escritorio (QML + Kirigami sobre `gui-comun` 2.x, con el Python y el Qt del
+sistema) para ver el estado de los repos de su registro de un vistazo, sincronizarlos (pull → commit → push), confirmar,
+clonar desde GitHub y generar informes; es el piloto de la arquitectura QML de la familia de studios
+(`docs/rediseno.md`). Su lógica vive aquí mismo, en dos herramientas de terminal que siguen funcionando por su cuenta:
 
 | carpeta | qué es | simulación |
 |---|---|---|
-| `studio/` | la GUI (`main.py`, paquete `git_app`); su manual es `studio/README.md` | «solo verificar» y «dry-run» en sus páginas |
+| `studio/` | la GUI (`main.py`, paquete `git_app`); su manual es `studio/README.md` | «solo verificar» en Sincronizar y «simular» en Clonar |
 | `script_git_sync_respos/` | `sync.sh` (pull, commit y push de los repos habilitados) y `status.sh`; dueña de `repos-config.yml` | `sync.sh --check` |
 | `script_git_download_respos/` | clonado de los repos de un usuario de GitHub | `-n` |
 
 `repos-config.yml` es el registro que comparten la GUI, `sync.sh` y `status.sh`: un inventario propio, escrito a
-mano, paralelo a `meta/workspace.yml` (el manifiesto del workspace). Lo común de los studios (workers, consola,
-tema, ajustes, cargador de `.ui`, rutas por `core/env.sh`) no se copia: es el paquete `gui_comun` de
-`core/py-common/`, que el paquete `git_app` encuentra subiendo carpetas hasta `core/`.
+mano, paralelo a `meta/workspace.yml` (el manifiesto del workspace). Lo común de los studios (la ventana de trabajo y
+sus paneles, las acciones, las tareas, la consola, los modelos, rutas por `core/env.sh`) no se copia: es el paquete
+`gui_comun` del repo `gui-comun` (2.x), que el paquete `git_app` encuentra subiendo carpetas o instalado con pip.
 
 Nació el 2026-10-27 de la carpeta git/ de gui-suites (la GUI) y de `scripts-linux` (las dos herramientas), cada parte con su
 historia (`docs/decisiones.md` §1). Es **privado y sin remoto** hasta que el autor decida publicarlo; su copia es la
@@ -40,8 +41,9 @@ del workspace (bundles de `meta/respaldos`).
 ## Uso
 
 ```bash
-pip install -r requirements.txt
-python3 studio/main.py                                 # la GUI; --smoke la abre y la cierra
+sudo apt install python3-pyside6.qtquick python3-pyside6.qtquickcontrols2 qml6-module-org-kde-kirigami \
+     qml6-module-org-kde-kirigamiaddons-formcard qml6-module-org-kde-desktop qml6-module-org-kde-syntaxhighlighting   # ver requirements.txt
+/usr/bin/python3 studio/main.py                        # la GUI; --smoke la abre y la cierra; ./install.sh pone el lanzador
 script_git_sync_respos/status.sh                       # estado de los repos del registro
 script_git_sync_respos/sync.sh --check                 # qué sincronizaría, sin tocar nada
 script_git_download_respos/main.sh -u <usuario> -m list -n
@@ -52,11 +54,11 @@ tests/run.sh                                           # pruebas (GUI sin pantal
 
 | carpeta / archivo | qué es | dueño / generador |
 |---|---|---|
-| `studio/` | Git Studio: `main.py`, `git_app/`, `resources/`, `suite.yml`, README | a mano; `reports/` ignorado |
+| `studio/` | Git Studio: `main.py`, `git_app/` (`aplicacion.py`, `controladores/`, `modelos/`, `services/`, `qml/`, `recursos/`), `suite.yml`, README | a mano; `reports/` ignorado |
 | `script_git_sync_respos/`, `script_git_download_respos/` | suites de terminal (patrón `main` + `config` + `lib`, `suite.yml`, README) | a mano |
-| `tests/` | pytest: la GUI sin pantalla y cada herramienta en simulación sobre un `HOME` temporal | a mano |
-| `docs/decisiones.md` | por qué el repo es así | a mano |
-| `requirements.txt` | PySide6 | a mano |
+| `tests/` | pytest: modelos y controladores sobre repos temporales, cada QML y la GUI sin pantalla con `/usr/bin/python3`, cada herramienta en simulación sobre un `HOME` temporal | a mano |
+| `docs/decisiones.md` · `docs/rediseno.md` | por qué el repo es así · el diseño aprobado del studio (y sus capturas en `docs/figuras/`) | a mano |
+| `requirements.txt` | los paquetes del sistema (PySide6 y Kirigami de apt) y `gui-comun` | a mano |
 
 ## Límite honesto
 

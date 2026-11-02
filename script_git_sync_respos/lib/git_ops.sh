@@ -90,7 +90,7 @@ git_has_local_changes() {
 #   Imprime el número de archivos con cambios sin commitear.
 # =============================================================================
 git_count_uncommitted() {
-    git -C "$1" status --short 2>/dev/null | wc -l | xargs
+    git -C "$1" status --porcelain 2>/dev/null | wc -l | xargs   # --porcelain: --short obedece a status.branch del usuario (2026-11-01)
 }
 
 # =============================================================================

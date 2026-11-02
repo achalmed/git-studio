@@ -78,8 +78,10 @@ def has_local_changes(path: str) -> bool:
 
 
 def count_uncommitted(path: str) -> int:
-    """Port de git_count_uncommitted()."""
-    output = _run(path, "status", "--short").output
+    """Port de git_count_uncommitted(). `--porcelain`, no `--short`: el formato corto obedece a la configuración del
+    usuario (`status.branch=true` añade la línea `## rama...origin/rama`, que contaba como un cambio y marcaba
+    «CAMBIOS SIN COMMIT» en repos limpios; corregido el 2026-11-01 con el piloto QML, también en lib/git_ops.sh)."""
+    output = _run(path, "status", "--porcelain").output
     return len(output.splitlines()) if output else 0
 
 
@@ -160,3 +162,136 @@ def build_clone_flags(depth: str = "1", branch: str = "") -> list[str]:
 
 def clone(url: str, dest_path: str, flags: list[str]) -> GitResult:
     return _run(None, "clone", *flags, url, dest_path, timeout=1800)
+
+
+# ------------------------------------------------- detalles del repo (piloto QML, 2026-11-01; añadido sin quitar)
+
+_CONFLICTOS = {"DD", "AU", "UD", "UA", "DU", "AA", "UU"}
+
+
+def changed_files(path: str) -> list[dict]:
+    """Los archivos con cambios (`status --porcelain`): tipo (M, A, D, R, ?, U…), ruta y si está en conflicto."""
+    salida = _run(path, "status", "--porcelain", "--untracked-files=all").output
+    archivos: list[dict] = []
+    for linea in salida.splitlines():
+        if len(linea) < 4:
+            continue
+        xy, ruta = linea[:2], linea[3:]
+        if " -> " in ruta:
+            ruta = ruta.split(" -> ", 1)[1]
+        conflicto = xy in _CONFLICTOS
+        tipo = "U" if conflicto else ("?" if xy == "??" else (xy[0] if xy[0] != " " else xy[1]))
+        archivos.append({"tipo": tipo, "ruta": ruta, "conflicto": conflicto, "preparado": xy[0] not in (" ", "?")})
+    return archivos
+
+
+def numstat(path: str) -> dict[str, str]:
+    """{ruta: «+a −b»} de los cambios respecto a HEAD (los archivos nuevos sin seguimiento no aparecen)."""
+    resultado = _run(path, "diff", "--numstat", "HEAD")
+    cifras: dict[str, str] = {}
+    if not resultado.ok:
+        return cifras
+    for linea in resultado.output.splitlines():
+        partes = linea.split("\t")
+        if len(partes) == 3:
+            mas, menos, ruta = partes
+            cifras[ruta] = f"+{mas} −{menos}" if mas != "-" else "binario"
+    return cifras
+
+
+def conflicted_files(path: str) -> list[str]:
+    return [a["ruta"] for a in changed_files(path) if a["conflicto"]]
+
+
+def relativo(marca: int | str, ahora: float | None = None) -> str:
+    """«hace 3 d» en español a partir de una marca de tiempo unix (git imprime `%cr` en el idioma del sistema)."""
+    import time
+    try:
+        segundos = int((ahora or time.time()) - int(marca))
+    except (TypeError, ValueError):
+        return ""
+    if segundos < 60:
+        return "hace un momento"
+    if segundos < 3600:
+        return f"hace {segundos // 60} min"
+    if segundos < 86400:
+        return f"hace {segundos // 3600} h"
+    if segundos < 86400 * 30:
+        return f"hace {segundos // 86400} d"
+    if segundos < 86400 * 365:
+        return f"hace {segundos // (86400 * 30)} meses"
+    return f"hace {segundos // (86400 * 365)} años"
+
+
+def log_entries(path: str, count: int = 50) -> list[dict]:
+    """Los últimos commits: hash corto, mensaje, hace cuánto (español), autor, fecha ISO."""
+    resultado = _run(path, "log", f"-n{count}", "--format=%h%x1f%s%x1f%ct%x1f%an%x1f%ci")
+    entradas: list[dict] = []
+    if not resultado.ok:
+        return entradas
+    for linea in resultado.output.splitlines():
+        partes = linea.split("\x1f")
+        if len(partes) == 5:
+            entradas.append({"hash": partes[0], "mensaje": partes[1], "hace": relativo(partes[2]), "autor": partes[3], "fecha": partes[4]})
+    return entradas
+
+
+def branches(path: str) -> dict:
+    """{'actual': str, 'locales': [str], 'remotas': [str], 'etiquetas': [str]}."""
+    actual = current_branch(path)
+    locales = [l for l in _run(path, "for-each-ref", "--format=%(refname:short)", "refs/heads").output.splitlines() if l]
+    remotas = [l for l in _run(path, "for-each-ref", "--format=%(refname:short)", "refs/remotes").output.splitlines()
+               if l and not l.endswith("/HEAD")]
+    etiquetas = [l for l in _run(path, "tag", "--list", "--sort=-creatordate").output.splitlines() if l]
+    return {"actual": actual, "locales": locales, "remotas": remotas, "etiquetas": etiquetas}
+
+
+def upstream_of(path: str, branch: str) -> str:
+    resultado = _run(path, "rev-parse", "--abbrev-ref", f"{branch}@{{upstream}}")
+    return resultado.output if resultado.ok else ""
+
+
+def remotes(path: str) -> list[dict]:
+    """[{nombre, url}] (la URL de fetch)."""
+    vistos: dict[str, str] = {}
+    for linea in _run(path, "remote", "-v").output.splitlines():
+        partes = linea.split()
+        if len(partes) >= 2 and partes[0] not in vistos:
+            vistos[partes[0]] = partes[1]
+    return [{"nombre": n, "url": u} for n, u in vistos.items()]
+
+
+def add_remote(path: str, name: str, url: str) -> GitResult:
+    return _run(path, "remote", "add", name, url)
+
+
+def remove_remote(path: str, name: str) -> GitResult:
+    return _run(path, "remote", "remove", name)
+
+
+def checkout(path: str, branch: str) -> GitResult:
+    return _run(path, "checkout", branch)
+
+
+def create_branch(path: str, name: str) -> GitResult:
+    return _run(path, "checkout", "-b", name)
+
+
+def commit_all(path: str, message: str) -> GitResult:
+    """`add -A` + `commit -m` (lo que hace la sincronización, sin pull ni push)."""
+    resultado = add_all(path)
+    if not resultado.ok:
+        return resultado
+    return commit(path, message)
+
+
+def file_diff(path: str, ruta: str, untracked: bool = False) -> str:
+    if untracked:
+        return _run(path, "diff", "--no-index", "--", "/dev/null", ruta).output
+    return _run(path, "diff", "HEAD", "--", ruta).output
+
+
+def last_commit_relative(path: str) -> str:
+    """«hace 3 d»: la fecha relativa del último commit (en español), para la columna Actividad."""
+    resultado = _run(path, "log", "-1", "--format=%ct")
+    return relativo(resultado.output) if resultado.ok and resultado.output else ""
