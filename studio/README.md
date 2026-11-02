@@ -4,6 +4,24 @@ estado: activo
 ---
 # studio/ — Git Studio, la aplicación de escritorio (QML + Kirigami sobre `gui-comun` 3.x)
 
+<!-- suite:inicio -->
+**Suite `git_studio`** · objetivo *sistema* · estado *activo* · python · interfaz gui
+
+Aplicación de escritorio (QML + Kirigami sobre gui-comun) para administrar los repositorios del workspace: estado, sincronización, clonado e informes (repos-config.yml).
+
+- Escribe en: git · simula por defecto: no
+- Depende de: python3-pyside6 (sistema), qml6-module-org-kde-kirigami, git
+
+Comandos:
+
+```bash
+main.py
+main.py --smoke
+```
+
+<sub>Bloque generado desde `suite.yml` por `core/suites.py generar` (2026-11-02); no se edita a mano.</sub>
+<!-- suite:fin -->
+
 ## Qué es
 
 Un cliente de control de versiones para muchos repositorios, los de `../script_git_sync_respos/repos-config.yml` (el
