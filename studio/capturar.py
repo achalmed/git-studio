@@ -65,7 +65,9 @@ def main() -> int:
             env["XDG_DATA_HOME"] = env.get("XDG_DATA_HOME") or str(Path.home() / ".local" / "share")   # las fuentes del usuario
             env["HOME"] = str(carpeta / "casa")
         orden = [sys.executable, str(AQUI / "capturar.py")] + [a for a in sys.argv[1:] if not a.startswith("--esquema") and a != args.esquema]
-        return subprocess.run(orden, env=env).returncode
+        codigo = subprocess.run(orden, env=env).returncode
+        shutil.rmtree(carpeta, ignore_errors=True)        # el temporal está en /tmp, que es RAM
+        return codigo
 
     from git_app import aplicacion
     from gui_comun.nucleo import Aplicacion
