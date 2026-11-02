@@ -167,3 +167,23 @@ def test_lanzador_y_suite_con_python_del_sistema():
     assert "/usr/bin/python3" in (REPO / "install.sh").read_text(encoding="utf-8")
     assert "/usr/bin/python3" in (STUDIO / "suite.yml").read_text(encoding="utf-8")
     assert (STUDIO / "main.py").read_text(encoding="utf-8").startswith("#!/usr/bin/python3")
+
+
+@requiere_sistema
+def test_atajos_sin_repetir(tmp_path):
+    """Cada atajo dispara una sola orden (un atajo repetido es ambiguo y Qt no ejecuta ninguna)."""
+    guion = """
+import sys, json; sys.path.insert(0, sys.argv[1])
+from git_app import aplicacion
+from gui_comun.nucleo import Aplicacion
+app = Aplicacion("git-studio", "Git Studio", version="prueba", nombre_ajustes="GitStudio")
+p = aplicacion.construir(app)
+a = p["acciones"]
+print(json.dumps({n: a[n].atajo for n in a.nombres() if a[n].atajo}))
+app.cerrar()
+"""
+    r = correr_python(guion, entorno_gui(tmp_path))
+    assert r.returncode == 0, r.stderr[-2000:]
+    atajos = json.loads(r.stdout.strip().splitlines()[-1])
+    repetidos = {s: [n for n, t in atajos.items() if t == s] for s in set(atajos.values()) if list(atajos.values()).count(s) > 1}
+    assert not repetidos, repetidos
