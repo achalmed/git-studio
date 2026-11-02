@@ -1,0 +1,76 @@
+// CabeceraRepo — la cabecera del repositorio abierto (GitHub Desktop, Fork): su nombre, la rama actual (un menú para
+// cambiar), el remoto que sigue, lo que va por delante y por detrás, y las órdenes con el remoto: Traer, Obtener, Enviar
+// (con el número de commits) y Sincronizar; Dolphin y la terminal a la derecha.
+import QtQuick
+import QtQuick.Layouts
+import QtQuick.Controls as QQC2
+import org.kde.kirigami as Kirigami
+import GuiComun
+
+QQC2.ToolBar {
+    id: raiz
+
+    property var espacio
+    property var acciones
+    readonly property var e: espacio.estado
+    position: QQC2.ToolBar.Header
+    Accessible.name: "Repositorio " + espacio.nombre
+
+    RowLayout {
+        anchors.fill: parent
+        spacing: Kirigami.Units.smallSpacing
+        Kirigami.Icon { source: "folder-git"; implicitWidth: Kirigami.Units.iconSizes.medium; implicitHeight: implicitWidth; Layout.leftMargin: Kirigami.Units.smallSpacing }
+        ColumnLayout {
+            spacing: 0
+            Kirigami.Heading { level: 3; text: raiz.espacio.nombre; elide: Text.ElideMiddle; Layout.maximumWidth: Kirigami.Units.gridUnit * 18 }
+            QQC2.Label { text: raiz.espacio.rutaCorta; color: Kirigami.Theme.disabledTextColor; font: Kirigami.Theme.smallFont; elide: Text.ElideMiddle; Layout.maximumWidth: Kirigami.Units.gridUnit * 18 }
+        }
+        QQC2.ToolSeparator {}
+        QQC2.ToolButton {
+            id: botonRama
+            icon.name: "vcs-branch"
+            text: raiz.e.rama || "—"
+            display: QQC2.AbstractButton.TextBesideIcon
+            font.bold: true
+            onClicked: menuRamas.popup(botonRama, 0, botonRama.height)
+            QQC2.ToolTip.text: "Cambiar de rama"
+            QQC2.ToolTip.visible: hovered
+            Accessible.name: "Rama actual: " + text + ". Cambiar de rama"
+        }
+        QQC2.Label { visible: !!raiz.e.upstream; text: "→ " + (raiz.e.upstream || ""); color: Kirigami.Theme.disabledTextColor; elide: Text.ElideMiddle; Layout.maximumWidth: Kirigami.Units.gridUnit * 10 }
+        QQC2.Label { visible: !raiz.e.upstream && !!raiz.e.rama; text: "sin remoto"; color: Kirigami.Theme.neutralTextColor; font: Kirigami.Theme.smallFont }
+        QQC2.Label { visible: raiz.e.fusion === true; text: "fusión en curso"; color: Kirigami.Theme.negativeTextColor; font.bold: true }
+        Item { Layout.fillWidth: true }
+        BotonAccion { accion: raiz.acciones.accion("repo.traer"); conTexto: true }
+        BotonAccion { accion: raiz.acciones.accion("repo.obtener"); conTexto: true; text: "Obtener" + ((raiz.e.atras || 0) > 0 ? " ↓" + raiz.e.atras : "") }
+        BotonAccion { accion: raiz.acciones.accion("repo.enviar"); conTexto: true; text: "Enviar" + ((raiz.e.adelante || 0) > 0 ? " ↑" + raiz.e.adelante : "") }
+        BotonAccion { accion: raiz.acciones.accion("repo.sincronizar"); conTexto: false }
+        QQC2.ToolSeparator {}
+        BotonAccion { accion: raiz.acciones.accion("archivo.dolphin"); conTexto: false }
+        BotonAccion { accion: raiz.acciones.accion("archivo.terminal"); conTexto: false }
+    }
+
+    QQC2.Menu {
+        id: menuRamas
+        title: "Ramas"
+        Instantiator {
+            model: raiz.espacio.ramas
+            delegate: QQC2.MenuItem {
+                required property string nombre
+                required property string tipo
+                required property bool actual
+                visible: tipo === "local"
+                height: visible ? implicitHeight : 0
+                text: nombre
+                checkable: true
+                checked: actual
+                onTriggered: if (!actual) raiz.espacio.cambiarRama(nombre, tipo)
+            }
+            onObjectAdded: (i, o) => menuRamas.insertItem(i, o)
+            onObjectRemoved: (i, o) => menuRamas.removeItem(o)
+        }
+        QQC2.MenuSeparator {}
+        QQC2.MenuItem { text: "Nueva rama…"; icon.name: "vcs-branch"; onTriggered: raiz.acciones.ejecutar("rama.nueva") }
+        QQC2.MenuItem { text: "Todas las ramas y etiquetas"; icon.name: "view-list-tree"; onTriggered: raiz.acciones.ejecutar("ver.ramas") }
+    }
+}

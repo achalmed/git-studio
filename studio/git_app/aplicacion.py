@@ -7,6 +7,7 @@ Toda operación existe una sola vez, aquí, en `Acciones`; lo que necesita un di
 
 from __future__ import annotations
 
+import os
 import sys
 from pathlib import Path
 
@@ -19,6 +20,7 @@ from gui_comun.tareas import Tareas
 
 from git_app.controladores.ajustes import Ajustes
 from git_app.controladores.clonado import Clonado
+from git_app.controladores.espacio import Espacio
 from git_app.controladores.informes import Informes
 from git_app.controladores.operaciones import Operaciones
 from git_app.controladores.repositorios import Repositorios
@@ -28,12 +30,13 @@ from git_app.utils.paths import QML_DIR, RECURSOS_DIR, REPO
 
 APP_ID = "git-studio"
 NOMBRE = "Git Studio"
-APP_VERSION = "2.0.0"
+APP_VERSION = "3.0.0"
 ORG_NAME = "EdisonAchalma"
 APP_NAME = "GitStudio"            # el applicationName de QSettings de 1.x: las preferencias se conservan
-DESCRIPCION = ("Clonar, sincronizar y vigilar los repositorios Git del espacio de trabajo: el estado de todos de un "
-               "vistazo, pull · commit · push sobre la selección, clonado desde GitHub e informes. Sus herramientas de "
-               "terminal (sync.sh, status.sh y el clonador) siguen funcionando por su cuenta.")
+DESCRIPCION = ("Un cliente de Git para muchos repositorios: el grafo de ramas y la diferencia lado a lado de cada commit, "
+               "preparar por archivo y por trozo, ramas y etiquetas, conflictos lado a lado, y el estado de todos los "
+               "repositorios del espacio de trabajo con lotes previsualizados (pull · commit · push), clonado desde "
+               "GitHub e informes. Sus herramientas de terminal (sync.sh, status.sh y el clonador) siguen funcionando por su cuenta.")
 
 # el icono del lanzador: la única marca del studio (el acento, solo ahí)
 ACENTO = "naranja"
@@ -69,93 +72,129 @@ def construir(app: Aplicacion) -> dict:
     clon = Clonado(settings, repos, history, consola, tareas, ops)
     informes = Informes(settings, repos, history, consola, tareas)
     ajustes = Ajustes(settings)
+    espacio = Espacio(repos, consola, tareas)
     acciones = Acciones()
-    acciones.estandar(NOMBRE)
+    # 3.0: sin los conmutadores de paneles de VentanaStudio; F11 es pantalla completa (Ctrl+Mayús+F es Traer, como en Fork)
+    acciones.estandar(NOMBRE, paneles=False, atajos={"ventana.pantalla_completa": "F11"})
     pedir = lambda nombre: (lambda *_: interfaz.pedir.emit(nombre, {}))
+
+    def _carpeta_actual() -> str:
+        return espacio.ruta if espacio.ruta and os.path.isdir(espacio.ruta) else ""
+
+    def _quitar_consecuencias() -> str:
+        nombres = repos.seleccion or ([repos.actual] if repos.actual else [])
+        if not nombres:
+            return "No hay ningún repositorio elegido."
+        return ("Se quitan de repos-config.yml (dejan de analizarse y de sincronizarse); las carpetas y su historial no se "
+                "tocan y se pueden volver a añadir: " + ", ".join(nombres) + ".")
 
     # --- Archivo
     acciones.registrar("archivo.anadir", "&Añadir repositorio…", "list-add", StandardKey.New, "Archivo", al_disparar=pedir("anadir"),
-                       descripcion="Da de alta una carpeta del directorio base en repos-config.yml")
+                       descripcion="Da de alta una carpeta del directorio base en repos-config.yml", operacion="escritura")
     acciones.registrar("archivo.clonar", "&Clonar desde GitHub…", "download", "Ctrl+Shift+N", "Archivo", al_disparar=pedir("clonar"),
-                       descripcion="Trae tus repositorios de GitHub (lista marcable) y los registra")
-    acciones.registrar("archivo.dolphin", "Abrir en &Dolphin", "system-file-manager", None, "Archivo", al_disparar=repos.abrirCarpeta,
-                       descripcion="Abre la carpeta del repositorio seleccionado en el gestor de archivos")
+                       descripcion="Trae tus repositorios de GitHub (lista marcable) y los registra", operacion="escritura")
+    acciones.registrar("archivo.dolphin", "Mostrar en &Dolphin", "system-file-manager", None, "Archivo",
+                       al_disparar=lambda: _carpeta_actual() and app.escritorio.mostrarEnDolphin(_carpeta_actual()),
+                       descripcion="Abre Dolphin con la carpeta del repositorio señalada", operacion="lectura")
     acciones.registrar("archivo.terminal", "Abrir &terminal aquí", "utilities-terminal", "Shift+F4", "Archivo", al_disparar=repos.abrirTerminal,
-                       descripcion="Abre una terminal en la carpeta del repositorio seleccionado")
+                       descripcion="Abre una terminal en la carpeta del repositorio", operacion="lectura")
     # --- Editar
-    acciones.registrar("editar.filtrar", "&Filtrar repositorios", "edit-find", StandardKey.Find, "Editar", al_disparar=pedir("filtrar"))
-    acciones.registrar("editar.todo", "Seleccionar &todo", "edit-select-all", StandardKey.SelectAll, "Editar", al_disparar=pedir("seleccionar_todo"))
-    acciones.registrar("editar.invertir", "&Invertir selección", "edit-select-invert", "Ctrl+Shift+A", "Editar", al_disparar=pedir("invertir_seleccion"))
-    # --- Ver › Columnas (marcables; QML las aplica)
+    acciones.registrar("editar.filtrar", "&Buscar repositorio", "edit-find", StandardKey.Find, "Editar", al_disparar=pedir("filtrar"))
+    acciones.registrar("editar.todo", "Seleccionar &todo (panorama)", "edit-select-all", StandardKey.SelectAll, "Editar", al_disparar=pedir("seleccionar_todo"))
+    acciones.registrar("editar.invertir", "&Invertir selección (panorama)", "edit-select-invert", "Ctrl+Shift+A", "Editar", al_disparar=pedir("invertir_seleccion"))
+    # --- Ver
+    acciones.registrar("ver.cambios", "&Cambios", "document-edit", "Ctrl+1", "Ver", al_disparar=pedir("pestana_cambios"))
+    acciones.registrar("ver.historial", "&Historial", "view-history", "Ctrl+2", "Ver", al_disparar=pedir("pestana_historial"))
+    acciones.registrar("ver.ramas", "&Ramas y etiquetas", "vcs-branch", "Ctrl+3", "Ver", al_disparar=pedir("pestana_ramas"))
+    acciones.registrar("ver.conflictos", "C&onflictos", "vcs-conflicting", "Ctrl+4", "Ver", al_disparar=pedir("pestana_conflictos"))
+    acciones.registrar("ver.panorama", "&Panorama de todos", "view-list-details", "Ctrl+0", "Ver", al_disparar=pedir("panorama"),
+                       descripcion="Todos los repositorios en una tabla, para operar por lotes")
+    acciones.registrar("ver.informes", "&Informes", "view-list-text", None, "Ver", marcable=True, al_disparar=lambda marcada: pedir("informes")())
+    acciones.registrar("ver.repositorios", "Panel de &repositorios", "view-sidetree", "F9", "Ver", marcable=True, marcada=True,
+                       al_disparar=lambda marcada: pedir("repositorios")())
+    acciones.registrar("ver.salida", "&Salida de git", "utilities-terminal", "F4", "Ver", marcable=True,
+                       al_disparar=lambda marcada: pedir("salida")(), descripcion="La salida íntegra de cada orden y el registro")
     for clave, texto, marcada in (("rama", "&Rama", True), ("cambios", "&Cambios", True), ("ultimo", "Ú&ltimo commit", True),
                                   ("actividad", "&Actividad", True), ("ruta", "R&uta", False), ("remoto", "Re&moto", False)):
-        acciones.registrar(f"ver.col.{clave}", texto, "", None, "Ver › Columnas", marcable=True, marcada=marcada)
-    acciones.registrar("ver.informes", "Vista de &informes", "view-list-details", None, "Ver", marcable=True,
-                       descripcion="La lista de informes en lugar de la tabla (Esc vuelve)")
+        acciones.registrar(f"ver.col.{clave}", texto, "", None, "Ver › Columnas del panorama", marcable=True, marcada=marcada)
     # --- Repositorio
-    acciones.registrar("repo.analizar", "&Analizar estado", "view-refresh", StandardKey.Refresh, "Repositorio", al_disparar=repos.analizar,
-                       descripcion="Vuelve a leer el estado de todos los repositorios")
-    acciones.registrar("repo.obtener", "&Obtener cambios (pull)", "download", None, "Repositorio", al_disparar=ops.obtener,
-                       descripcion="git pull en los seleccionados (o en todos los habilitados)")
-    acciones.registrar("repo.enviar", "&Enviar cambios (push)", "upload-media", None, "Repositorio", al_disparar=ops.enviar,
-                       descripcion="git push en los seleccionados (o en todos los habilitados)")
+    acciones.registrar("repo.analizar", "&Actualizar", "view-refresh", "F5", "Repositorio",
+                       al_disparar=lambda: (espacio.recargar(), repos.analizar()), operacion="lectura",
+                       descripcion="Relee el repositorio abierto y el estado de todos (sin traer de los remotos)")
+    acciones.registrar("repo.traer", "&Traer (fetch)", "vcs-pull", "Ctrl+Shift+F", "Repositorio", al_disparar=espacio.traer,
+                       operacion="preparacion", descripcion="git fetch --all --prune: qué hay de nuevo en los remotos, sin tocar el árbol")
+    acciones.registrar("repo.obtener", "&Obtener cambios (pull)…", "download", "Ctrl+Shift+L", "Repositorio", al_disparar=pedir("obtener"),
+                       operacion="preparacion", descripcion="Previsualiza y ejecuta git pull en el abierto, la selección o todos")
+    acciones.registrar("repo.enviar", "&Enviar cambios (push)…", "upload-media", "Ctrl+Shift+P", "Repositorio", al_disparar=pedir("enviar"),
+                       operacion="preparacion", descripcion="Previsualiza y ejecuta git push (publica en los remotos)")
     acciones.registrar("repo.sincronizar", "&Sincronizar…", "folder-sync", "Ctrl+Shift+S", "Repositorio", al_disparar=pedir("sincronizar"),
-                       descripcion="pull · commit · push de los seleccionados, con mensaje, solo verificar o sin pull")
-    acciones.registrar("repo.confirmar", "&Confirmar cambios…", "vcs-commit", "Ctrl+Return", "Repositorio", habilitada=False,
-                       al_disparar=pedir("confirmar"), descripcion="git add -A y git commit en el repositorio seleccionado")
-    acciones.registrar("repo.cambios", "Consultar ca&mbios", "document-properties", None, "Repositorio", al_disparar=pedir("pestana_cambios"))
-    acciones.registrar("repo.historial", "Revisar &historial", "view-history", None, "Repositorio", al_disparar=pedir("pestana_historial"))
-    acciones.registrar("repo.ramas", "&Ramas y etiquetas", "vcs-branch", None, "Repositorio", al_disparar=pedir("pestana_ramas"))
-    acciones.registrar("repo.cambiar_rama", "Cambiar de rama…", "vcs-branch", None, "Repositorio", al_disparar=pedir("rama"))
+                       operacion="preparacion", descripcion="pull · commit · push con previsualización del plan por repositorio")
+    acciones.registrar("repo.confirmar", "&Confirmar (commit)", "vcs-commit", "Ctrl+Return", "Repositorio", habilitada=False,
+                       al_disparar=pedir("confirmar"), operacion="escritura", descripcion="Confirma lo preparado con el mensaje escrito")
+    acciones.registrar("repo.preparar_todo", "&Preparar todo", "list-add", None, "Repositorio", al_disparar=espacio.prepararTodo, operacion="escritura")
+    acciones.registrar("repo.quitar_todo", "&Quitar todo del índice", "list-remove", None, "Repositorio", al_disparar=espacio.quitarTodo, operacion="escritura")
     acciones.registrar("repo.remotos", "Administrar remo&tos…", "network-server", None, "Repositorio", al_disparar=pedir("remotos"))
-    acciones.registrar("repo.conflictos", "Resolver con&flictos…", "dialog-warning", None, "Repositorio", habilitada=False, al_disparar=pedir("conflictos"),
-                       descripcion="Los archivos en conflicto del repositorio seleccionado")
-    acciones.registrar("repo.configurar", "Configurar re&positorio…", "configure", None, "Repositorio", al_disparar=pedir("configurar"))
+    acciones.registrar("repo.configurar", "Configurar en el re&gistro…", "configure", None, "Repositorio", al_disparar=pedir("configurar"))
     acciones.registrar("repo.habilitar", "Activar o &desactivar", "dialog-ok-apply", None, "Repositorio", al_disparar=repos.alternarHabilitado,
-                       descripcion="Un repositorio desactivado no entra en la sincronización")
-    acciones.registrar("repo.quitar", "&Quitar de la lista", "list-remove", StandardKey.Delete, "Repositorio", al_disparar=pedir("quitar"),
+                       operacion="escritura", descripcion="Un repositorio desactivado no entra en los lotes")
+    acciones.registrar("repo.quitar", "Quitar del re&gistro…", "list-remove", None, "Repositorio", al_disparar=repos.quitarSeleccion,
+                       operacion="escritura", confirmar=True, consecuencias=_quitar_consecuencias,
                        descripcion="Lo quita de repos-config.yml; la carpeta no se borra")
+    # --- Rama
+    acciones.registrar("rama.nueva", "&Nueva rama…", "vcs-branch", "Ctrl+Shift+B", "Rama", al_disparar=pedir("rama_nueva"), operacion="escritura")
+    acciones.registrar("rama.etiqueta", "Nueva &etiqueta…", "tag", None, "Rama", al_disparar=pedir("etiqueta_nueva"), operacion="escritura")
+    acciones.registrar("rama.cambiar", "&Cambiar de rama…", "vcs-branch", None, "Rama", al_disparar=pedir("pestana_ramas"))
+    acciones.registrar("rama.abortar", "&Abortar la fusión…", "dialog-cancel", None, "Rama", habilitada=False, al_disparar=espacio.abortarFusion,
+                       operacion="escritura", confirmar=True,
+                       consecuencias="Se deshace la fusión en curso: el árbol y el índice vuelven a como estaban antes de fusionar y "
+                                     "lo resuelto hasta ahora se pierde (git merge --abort).")
     # --- Herramientas
     acciones.registrar("herr.informe", "&Informe de sincronización…", "view-list-details", None, "Herramientas", al_disparar=pedir("informes"),
-                       descripcion="Genera un informe de estado (Markdown o CSV) y revisa los anteriores")
+                       descripcion="Genera un informe de estado (Markdown o CSV) y revisa los anteriores", operacion="escritura")
     acciones.registrar("herr.estadisticas", "&Estadísticas de actividad", "office-chart-line", None, "Herramientas", al_disparar=pedir("actividad"),
-                       descripcion="Commits por repositorio en los últimos días")
-    acciones.registrar("herr.sync_cli", "Ejecutar s&ync.sh (terminal)", "utilities-terminal", None, "Herramientas", al_disparar=pedir("sincronizar_cli"),
-                       descripcion="La herramienta original, con su salida íntegra en el panel inferior")
+                       descripcion="Commits por repositorio en los últimos días", operacion="lectura")
+    acciones.registrar("herr.sync_cli", "Ejecutar s&ync.sh (terminal)…", "utilities-terminal", None, "Herramientas", al_disparar=pedir("sincronizar_cli"),
+                       descripcion="La herramienta original, con su salida íntegra", operacion="preparacion")
     acciones.registrar("herr.directorio_base", "Cambiar el &directorio base…", "folder", None, "Herramientas", al_disparar=pedir("directorio_base"))
     # --- Ayuda
     acciones.registrar("ayuda.manual", "&Manual de Git Studio", "help-contents", StandardKey.HelpContents, "Ayuda",
-                       al_disparar=lambda: __import__("subprocess").Popen(["xdg-open", str(REPO / "studio" / "README.md")]))
+                       al_disparar=lambda: app.escritorio.abrirConAplicacion(str(REPO / "studio" / "README.md")))
 
     acciones.definir_menus([
         ("&Archivo", ["archivo.anadir", "archivo.clonar", "|", "archivo.dolphin", "archivo.terminal", "|", "app.salir"]),
         ("&Editar", ["editar.filtrar", "|", "editar.todo", "editar.invertir"]),
-        ("&Ver", ["ventana.navegacion", "ventana.detalles", "ventana.inferior", "|",
-                  ("C&olumnas", ["ver.col.rama", "ver.col.cambios", "ver.col.ultimo", "ver.col.actividad", "ver.col.ruta", "ver.col.remoto"]),
-                  "ver.informes", "|", "ventana.pantalla_completa"]),
-        ("&Repositorio", ["repo.analizar", "repo.obtener", "repo.enviar", "repo.sincronizar", "|", "repo.confirmar", "repo.cambios",
-                          "repo.historial", "repo.ramas", "|", "repo.cambiar_rama", "repo.remotos", "repo.conflictos", "|",
-                          "repo.configurar", "repo.habilitar", "repo.quitar"]),
+        ("&Ver", ["ver.cambios", "ver.historial", "ver.ramas", "ver.conflictos", "|", "ver.panorama", "ver.informes", "|",
+                  "ver.repositorios", "ver.salida",
+                  ("C&olumnas del panorama", ["ver.col.rama", "ver.col.cambios", "ver.col.ultimo", "ver.col.actividad", "ver.col.ruta", "ver.col.remoto"]),
+                  "|", "ventana.pantalla_completa"]),
+        ("&Repositorio", ["repo.analizar", "repo.traer", "repo.obtener", "repo.enviar", "repo.sincronizar", "|", "repo.confirmar",
+                          "repo.preparar_todo", "repo.quitar_todo", "|", "repo.remotos", "|", "repo.configurar", "repo.habilitar", "repo.quitar"]),
+        ("Ra&ma", ["rama.cambiar", "rama.nueva", "rama.etiqueta", "|", "rama.abortar"]),
         ("&Herramientas", ["ventana.paleta", "|", "herr.informe", "herr.estadisticas", "|", "herr.sync_cli", "herr.directorio_base"]),
         ("A&justes", ["app.ajustes"]),
         ("Ay&uda", ["ayuda.manual", "app.acerca"]),
     ])
-    acciones.definir_barra(["repo.analizar", "repo.obtener", "repo.enviar", "repo.sincronizar", "|", "repo.confirmar"])
+    acciones.definir_barra(["repo.analizar", "repo.traer", "repo.obtener", "repo.enviar", "repo.sincronizar"])
     acciones.anadir_fuente(repos.entradas_paleta)
 
-    # habilitar según el repo actual
-    def _actual_cambiado():
-        d = repos.detalles
-        acciones.habilitar("repo.confirmar", bool(d) and repos.hayCambios and not repos.hayConflictos)
-        acciones.habilitar("repo.conflictos", bool(d) and repos.hayConflictos)
-        for n in ("archivo.dolphin", "archivo.terminal", "repo.cambiar_rama", "repo.remotos", "repo.configurar", "repo.cambios",
-                  "repo.historial", "repo.ramas"):
-            acciones.habilitar(n, bool(d))
-    repos.actualCambiado.connect(_actual_cambiado)
-    _actual_cambiado()
+    # habilitar según el repo abierto
+    def _estado_cambiado():
+        hay = espacio.hayRepo
+        acciones.habilitar("repo.confirmar", hay and espacio.cuantosCambios > 0 and espacio.conflictos.filas == 0)
+        acciones.habilitar("rama.abortar", hay and bool(espacio.estado.get("fusion")))
+        for n in ("archivo.dolphin", "archivo.terminal", "repo.traer", "repo.preparar_todo", "repo.quitar_todo", "repo.remotos",
+                  "rama.nueva", "rama.etiqueta", "rama.cambiar", "ver.cambios", "ver.historial", "ver.ramas"):
+            acciones.habilitar(n, hay)
+        acciones.habilitar("ver.conflictos", hay and (espacio.conflictos.filas > 0 or bool(espacio.estado.get("fusion"))))
+        for n in ("repo.configurar", "repo.habilitar", "repo.quitar"):
+            acciones.habilitar(n, bool(repos.actual) or bool(repos.seleccion))
+    espacio.cambiado.connect(_estado_cambiado)
+    repos.actualCambiado.connect(_estado_cambiado)
+    repos.seleccionCambiada.connect(_estado_cambiado)
+    _estado_cambiado()
 
     piezas = dict(settings=settings, config=config, history=history, consola=consola, tareas=tareas, interfaz=interfaz,
-                  repositorios=repos, operaciones=ops, clonado=clon, informes=informes, ajustes=ajustes, acciones=acciones)
+                  repositorios=repos, espacio=espacio, operaciones=ops, clonado=clon, informes=informes, ajustes=ajustes, acciones=acciones)
     for nombre, objeto in piezas.items():
         app.exponer(nombre, objeto)
     app._piezas = piezas           # que vivan lo que la aplicación

@@ -219,8 +219,10 @@ def relativo(marca: int | str, ahora: float | None = None) -> str:
     if segundos < 86400 * 30:
         return f"hace {segundos // 86400} d"
     if segundos < 86400 * 365:
-        return f"hace {segundos // (86400 * 30)} meses"
-    return f"hace {segundos // (86400 * 365)} años"
+        meses = segundos // (86400 * 30)
+        return "hace 1 mes" if meses == 1 else f"hace {meses} meses"
+    anios = segundos // (86400 * 365)
+    return "hace 1 año" if anios == 1 else f"hace {anios} años"
 
 
 def log_entries(path: str, count: int = 50) -> list[dict]:
@@ -295,3 +297,273 @@ def last_commit_relative(path: str) -> str:
     """«hace 3 d»: la fecha relativa del último commit (en español), para la columna Actividad."""
     resultado = _run(path, "log", "-1", "--format=%ct")
     return relativo(resultado.output) if resultado.ok and resultado.output else ""
+
+
+# ------------------------------------------- reingeniería 2026-11-02: el espacio de un repositorio (añadido sin quitar)
+# Cambios preparados y no preparados, diferencias por trozo, grafo, ramas con seguimiento, etiquetas y conflictos.
+# Las órdenes que leen salida para interpretarla separan stdout de stderr (`_salida`): un aviso de git en stderr no
+# debe colarse en una diferencia ni en el grafo.
+
+def _salida(path: str, *args: str, entrada: str | None = None, timeout: int = 120) -> tuple[bool, str, str]:
+    """git -C path args… → (ok, stdout, stderr), sin mezclar; `entrada` va a la entrada estándar (un parche)."""
+    try:
+        proc = subprocess.run(["git", "-C", path, *args], input=entrada, capture_output=True, text=True,
+                              errors="replace", timeout=timeout)
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        return False, "", str(exc)
+    return proc.returncode == 0, proc.stdout, proc.stderr.strip()
+
+
+def _resultado(ok: bool, out: str, err: str) -> GitResult:
+    return GitResult(ok, (out.strip() + ("\n" + err if err else "")).strip())
+
+
+def has_head(path: str) -> bool:
+    return _run(path, "rev-parse", "--verify", "--quiet", "HEAD").ok
+
+
+def status_entries(path: str) -> list[dict]:
+    """Cada archivo con cambios, separado en lo preparado y lo no preparado (`status --porcelain=v1 -z`).
+
+    Un archivo puede aparecer dos veces (preparado y además modificado después). Claves: ruta, origen (si se renombró),
+    x (índice), y (árbol), preparado (bool: esta entrada es del índice), tipo (M A D R C ? U), conflicto."""
+    ok, out, _ = _salida(path, "status", "--porcelain=v1", "-z", "--untracked-files=all")
+    entradas: list[dict] = []
+    if not ok:
+        return entradas
+    trozos = out.split("\0")
+    i = 0
+    while i < len(trozos):
+        t = trozos[i]
+        i += 1
+        if len(t) < 4:
+            continue
+        xy, ruta, origen = t[:2], t[3:], ""
+        if xy[0] in "RC":                     # con -z, el origen del renombrado es el campo siguiente
+            origen = trozos[i] if i < len(trozos) else ""
+            i += 1
+        if xy in _CONFLICTOS:
+            entradas.append({"ruta": ruta, "origen": "", "x": xy[0], "y": xy[1], "preparado": False, "tipo": "U", "conflicto": True})
+            continue
+        if xy == "??":
+            entradas.append({"ruta": ruta, "origen": "", "x": "?", "y": "?", "preparado": False, "tipo": "?", "conflicto": False})
+            continue
+        if xy[0] not in (" ", "?"):
+            entradas.append({"ruta": ruta, "origen": origen, "x": xy[0], "y": xy[1], "preparado": True, "tipo": xy[0], "conflicto": False})
+        if xy[1] not in (" ", "?"):
+            entradas.append({"ruta": ruta, "origen": "", "x": xy[0], "y": xy[1], "preparado": False, "tipo": xy[1], "conflicto": False})
+    return entradas
+
+
+def diff_text(path: str, ruta: str, preparado: bool = False, nuevo: bool = False, contexto: int = 3) -> str:
+    """La diferencia unificada de un archivo: preparada (`--cached`), no preparada, o la de un archivo nuevo."""
+    if nuevo:
+        ok, out, _ = _salida(path, "diff", "--no-index", "--no-color", f"-U{contexto}", "--", "/dev/null", ruta)
+        return out                                   # --no-index sale con 1 cuando hay diferencias
+    args = ["diff", "--no-color", "--no-ext-diff", f"-U{contexto}"] + (["--cached"] if preparado else []) + ["--", ruta]
+    return _salida(path, *args)[1]
+
+
+def apply_patch(path: str, parche: str, cached: bool = False, reverse: bool = False) -> GitResult:
+    """`git apply` de un parche por la entrada estándar (preparar, quitar o descartar un trozo)."""
+    args = ["apply", "--whitespace=nowarn", "--recount"] + (["--cached"] if cached else []) + (["-R"] if reverse else []) + ["-"]
+    return _resultado(*_salida(path, *args, entrada=parche))
+
+
+def stage(path: str, rutas: list[str]) -> GitResult:
+    return _resultado(*_salida(path, "add", "--", *rutas)) if rutas else GitResult(True)
+
+
+def stage_all(path: str) -> GitResult:
+    return add_all(path)
+
+
+def unstage(path: str, rutas: list[str]) -> GitResult:
+    """Quita del índice; en un repo sin commits, `rm --cached`."""
+    if not rutas:
+        return GitResult(True)
+    if has_head(path):
+        return _resultado(*_salida(path, "restore", "--staged", "--", *rutas))
+    return _resultado(*_salida(path, "rm", "--cached", "-q", "--", *rutas))
+
+
+def unstage_all(path: str) -> GitResult:
+    if has_head(path):
+        return _resultado(*_salida(path, "reset", "-q"))
+    return _resultado(*_salida(path, "rm", "-r", "--cached", "-q", "."))
+
+
+def discard(path: str, rutas: list[str]) -> GitResult:
+    """Descarta los cambios no preparados de archivos con seguimiento (vuelven a lo del índice)."""
+    return _resultado(*_salida(path, "restore", "--worktree", "--", *rutas)) if rutas else GitResult(True)
+
+
+def commit_staged(path: str, resumen: str, cuerpo: str = "", amend: bool = False) -> GitResult:
+    """Confirma lo preparado: resumen y, si hay, cuerpo separados (dos `-m`); `--amend` reescribe el último."""
+    args = ["commit", "-m", resumen]
+    if cuerpo.strip():
+        args += ["-m", cuerpo.strip()]
+    if amend:
+        args.append("--amend")
+    return _resultado(*_salida(path, *args))
+
+
+def last_commit_message(path: str) -> tuple[str, str]:
+    ok, out, _ = _salida(path, "log", "-1", "--format=%s%x1f%b")
+    if not ok or "\x1f" not in out:
+        return "", ""
+    resumen, cuerpo = out.split("\x1f", 1)
+    return resumen.strip(), cuerpo.strip()
+
+
+def fetch_all(path: str) -> GitResult:
+    return _run(path, "fetch", "--all", "--prune", timeout=300)
+
+
+def graph_log(path: str, limite: int = 400) -> list[dict]:
+    """Los commits de todas las ramas en orden topológico para el grafo: hash, padres, abreviado, resumen, autor,
+    marca de tiempo y referencias (`%D`)."""
+    ok, out, _ = _salida(path, "log", "--all", "--topo-order", f"--max-count={limite}", "--no-color",
+                         "--format=%H%x1f%P%x1f%h%x1f%s%x1f%an%x1f%ct%x1f%D%x1e")
+    commits: list[dict] = []
+    if not ok:
+        return commits
+    for registro in out.split("\x1e"):
+        partes = registro.strip("\n").split("\x1f")
+        if len(partes) != 7:
+            continue
+        h, padres, corto, resumen, autor, marca, refs = partes
+        commits.append({"hash": h, "padres": padres.split(), "corto": corto, "resumen": resumen, "autor": autor,
+                        "marca": marca, "refs": [r.strip() for r in refs.split(",") if r.strip()]})
+    return commits
+
+
+def commit_info(path: str, ref: str) -> dict:
+    ok, out, _ = _salida(path, "show", "-s", "--format=%H%x1f%h%x1f%an%x1f%ae%x1f%ci%x1f%s%x1f%b%x1f%P", ref)
+    partes = out.split("\x1f") if ok else []
+    if len(partes) < 8:
+        return {}
+    return {"hash": partes[0], "corto": partes[1], "autor": partes[2], "correo": partes[3], "fecha": partes[4],
+            "resumen": partes[5], "cuerpo": partes[6].strip(), "padres": partes[7].split()}
+
+
+def _base_de(path: str, ref: str) -> str:
+    """El primer padre de `ref` o, en el commit raíz, el árbol vacío."""
+    ok, out, _ = _salida(path, "rev-parse", "--verify", "--quiet", f"{ref}^1")
+    return out.strip() if ok and out.strip() else "4b825dc642cb6eb9a060e54bf8d69288fbee4904"
+
+
+def commit_files(path: str, ref: str, otra: str = "") -> list[dict]:
+    """Los archivos que cambia un commit (contra su primer padre) o entre dos (`otra` → `ref`): tipo y ruta."""
+    base = otra or _base_de(path, ref)
+    ok, out, _ = _salida(path, "diff", "--name-status", "-z", "--no-color", base, ref)
+    archivos: list[dict] = []
+    if not ok:
+        return archivos
+    trozos = out.split("\0")
+    i = 0
+    while i < len(trozos) - 1:
+        estado = trozos[i]
+        i += 1
+        if not estado:
+            continue
+        if estado[0] in "RC":
+            origen, ruta = trozos[i], trozos[i + 1] if i + 1 < len(trozos) else ""
+            i += 2
+            archivos.append({"tipo": estado[0], "ruta": ruta, "origen": origen})
+        else:
+            archivos.append({"tipo": estado[0], "ruta": trozos[i], "origen": ""})
+            i += 1
+    return archivos
+
+
+def commit_file_diff(path: str, ref: str, ruta: str, otra: str = "") -> str:
+    base = otra or _base_de(path, ref)
+    return _salida(path, "diff", "--no-color", "--no-ext-diff", "-M", base, ref, "--", ruta)[1]
+
+
+def branches_detail(path: str) -> list[dict]:
+    """Ramas locales y remotas con su upstream y ↑↓ (`for-each-ref`), y etiquetas; tipo local · remota · etiqueta."""
+    ok, out, _ = _salida(path, "for-each-ref", "--format=%(refname)%1f%(refname:short)%1f%(HEAD)%1f%(upstream:short)"
+                                                "%1f%(upstream:track)%1f%(objectname:short)%1f%(contents:subject)%1f%(creatordate:unix)",
+                         "refs/heads", "refs/remotes", "refs/tags")
+    ramas: list[dict] = []
+    if not ok:
+        return ramas
+    import re
+    for linea in out.splitlines():
+        p = linea.split("\x1f")
+        if len(p) != 8 or p[0].endswith("/HEAD"):
+            continue
+        completo, corto, cabeza, upstream, pista, objeto, asunto, marca = p
+        tipo = "local" if completo.startswith("refs/heads/") else "remota" if completo.startswith("refs/remotes/") else "etiqueta"
+        adelante = int(m.group(1)) if (m := re.search(r"ahead (\d+)", pista)) else 0
+        atras = int(m.group(1)) if (m := re.search(r"behind (\d+)", pista)) else 0
+        ramas.append({"nombre": corto, "tipo": tipo, "actual": cabeza == "*", "upstream": upstream, "adelante": adelante,
+                      "atras": atras, "sinRemoto": "gone" in pista, "objeto": objeto, "asunto": asunto,
+                      "hace": relativo(marca) if marca else ""})
+    return ramas
+
+
+def create_branch_at(path: str, nombre: str, desde: str = "", cambiar: bool = True) -> GitResult:
+    args = (["switch", "-c", nombre] if cambiar else ["branch", nombre]) + ([desde] if desde else [])
+    return _resultado(*_salida(path, *args))
+
+
+def switch(path: str, rama: str) -> GitResult:
+    """Cambia a una rama local, o crea la local que sigue a una remota (`origin/x` → `x`)."""
+    return _resultado(*_salida(path, "switch", rama))
+
+
+def switch_tracking(path: str, remota: str) -> GitResult:
+    local = remota.split("/", 1)[1] if "/" in remota else remota
+    return _resultado(*_salida(path, "switch", "--track", "-c", local, remota))
+
+
+def delete_branch(path: str, rama: str, forzar: bool = False) -> GitResult:
+    return _resultado(*_salida(path, "branch", "-D" if forzar else "-d", rama))
+
+
+def merge(path: str, rama: str) -> GitResult:
+    return _resultado(*_salida(path, "merge", "--no-edit", rama, timeout=300))
+
+
+def merge_in_progress(path: str) -> bool:
+    return _run(path, "rev-parse", "--verify", "--quiet", "MERGE_HEAD").ok
+
+
+def merge_abort(path: str) -> GitResult:
+    return _resultado(*_salida(path, "merge", "--abort"))
+
+
+def create_tag(path: str, nombre: str, ref: str = "", mensaje: str = "") -> GitResult:
+    args = ["tag"] + (["-a", nombre, "-m", mensaje] if mensaje else [nombre]) + ([ref] if ref else [])
+    return _resultado(*_salida(path, *args))
+
+
+def delete_tag(path: str, nombre: str) -> GitResult:
+    return _resultado(*_salida(path, "tag", "-d", nombre))
+
+
+def conflict_versions(path: str, ruta: str) -> dict:
+    """Las tres versiones de un archivo en conflicto: base (:1), nuestra (:2), suya (:3); vacío si no existe."""
+    versiones = {}
+    for clave, etapa in (("base", 1), ("nuestra", 2), ("suya", 3)):
+        ok, out, _ = _salida(path, "show", f":{etapa}:{ruta}")
+        versiones[clave] = out if ok else ""
+    return versiones
+
+
+def resolve_with(path: str, ruta: str, lado: str) -> GitResult:
+    """Resuelve un conflicto quedándose con `ours` o `theirs` y lo prepara."""
+    ok, out, err = _salida(path, "checkout", f"--{lado}", "--", ruta)
+    if not ok:
+        return _resultado(ok, out, err)
+    return stage(path, [ruta])
+
+
+def merge_heads(path: str) -> dict:
+    """Qué se está fusionando: la rama actual y lo que entra (MERGE_HEAD), para nombrar «nuestra» y «suya»."""
+    nuestra = current_branch(path) or "HEAD"
+    ok, out, _ = _salida(path, "name-rev", "--name-only", "MERGE_HEAD")
+    return {"nuestra": nuestra, "suya": out.strip() if ok and out.strip() else "la otra rama"}

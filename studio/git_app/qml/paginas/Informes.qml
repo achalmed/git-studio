@@ -1,10 +1,10 @@
 // Informes — la vista alternativa del centro («Informe de sincronización…», «Estadísticas de actividad»): generar
 // un informe de estado (Markdown o CSV) con la actividad reciente, la lista de los anteriores (abrir, borrar) y los
-// commits por repositorio en N días. Esc vuelve a la tabla.
+// commits por repositorio en N días. Esc vuelve.
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls as QQC2
-import QtQuick.Dialogs
+import GuiComun
 import org.kde.kirigami as Kirigami
 import org.kde.kirigamiaddons.formcard as FormCard
 
@@ -17,12 +17,12 @@ QQC2.ScrollView {
     Kirigami.Theme.colorSet: Kirigami.Theme.View
     Kirigami.Theme.inherit: false
 
-    FileDialog {
+    GuardarComo {
         id: selector
-        title: "Guardar informe"
-        fileMode: FileDialog.SaveFile
-        nameFilters: formato.currentText === "csv" ? ["CSV (*.csv)", "Markdown (*.md)"] : ["Markdown (*.md)", "CSV (*.csv)"]
-        onAccepted: ruta.text = selectedFile.toString().replace("file://", "")
+        titulo: "Guardar el informe"
+        filtros: formato.currentText === "csv" ? ["CSV (*.csv)", "Markdown (*.md)"] : ["Markdown (*.md)", "CSV (*.csv)"]
+        sufijo: formato.currentText === "csv" ? "csv" : "md"
+        onElegido: r => ruta.text = r
     }
 
     ColumnLayout {
@@ -34,7 +34,7 @@ QQC2.ScrollView {
         RowLayout {
             Layout.fillWidth: true
             Kirigami.Heading { level: 2; text: "Informes"; Layout.fillWidth: true }
-            QQC2.Button { text: "Volver a la tabla"; icon.name: "go-previous"; onClicked: pagina.volver(); QQC2.ToolTip.text: "Esc"; QQC2.ToolTip.visible: hovered }
+            QQC2.Button { text: "Volver"; icon.name: "go-previous"; onClicked: pagina.volver(); QQC2.ToolTip.text: "Esc"; QQC2.ToolTip.visible: hovered }
         }
 
         FormCard.FormHeader { title: "Generar un informe de estado" }
@@ -48,7 +48,7 @@ QQC2.ScrollView {
                 contentItem: RowLayout {
                     QQC2.Label { text: "Archivo:" }
                     QQC2.TextField { id: ruta; Layout.fillWidth: true; text: pagina.inf.rutaSugerida(formato.currentText) }
-                    QQC2.Button { icon.name: "document-save-as"; text: "Elegir…"; onClicked: { selector.currentFile = "file://" + ruta.text; selector.open() } }
+                    QQC2.Button { icon.name: "document-save-as"; text: "Elegir…"; onClicked: { const i = ruta.text.lastIndexOf("/"); selector.abrir(i > 0 ? ruta.text.slice(0, i) : "", i >= 0 ? ruta.text.slice(i + 1) : ruta.text) } }
                 }
             }
             FormCard.FormButtonDelegate {

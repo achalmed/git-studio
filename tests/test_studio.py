@@ -1,4 +1,4 @@
-"""test_studio.py — Git Studio (QML + Kirigami sobre gui-comun 2.x) abre su ventana sin pantalla con el Python del
+"""test_studio.py — Git Studio (QML + Kirigami sobre gui-comun 3.x, VentanaBase) abre su ventana sin pantalla con el Python del
 sistema y encuentra sus backends en este mismo repo (sesión 9; piloto QML el 2026-11-01).
 
 - los backends cuelgan de la raíz de este repo y existen; ninguno se busca por SCRIPTS_LINUX (retirada de core/env);
@@ -41,8 +41,10 @@ ok = app.cargar(aplicacion.QML_DIR / "Main.qml")
 raiz = app.motor.rootObjects()[0] if ok else None
 titulo = raiz.property("title") if raiz else ""
 QTimer.singleShot(600, app.app.quit); app.app.exec(); app.cerrar()
-print(json.dumps({"ok": ok, "titulo": titulo, "errores": errores, "acciones": piezas["acciones"].nombres(),
-                  "menus": [m["titulo"] for m in piezas["acciones"].menus], "barra": piezas["acciones"].barra}))
+a = piezas["acciones"]
+print(json.dumps({"ok": ok, "titulo": titulo, "errores": errores, "acciones": a.nombres(),
+                  "menus": [m["titulo"] for m in a.menus], "barra": a.barra, "atajos": {n: a[n].atajo for n in a.nombres()},
+                  "operaciones": {n: [a[n].operacion, a[n].requiereConfirmacion] for n in a.nombres()}}))
 """
 
 COMPONENTE = """
@@ -58,7 +60,8 @@ app.motor.warnings.connect(lambda avisos: errores.extend(a.toString() for a in a
 nombre, carpeta = sys.argv[2], sys.argv[3]
 ruta = os.path.join(os.environ["XDG_CACHE_HOME"], "Prueba_" + nombre + ".qml")
 os.makedirs(os.path.dirname(ruta), exist_ok=True)
-open(ruta, "w").write('import QtQuick\\nimport GuiComun\\nimport "file://%s/%s"\\nVentanaStudio { id: ventana; acciones: studio.acciones; visible: false; %s { id: objeto } }\\n' % (str(aplicacion.QML_DIR), carpeta, nombre))
+props = sys.argv[4]
+open(ruta, "w").write('import QtQuick\\nimport GuiComun\\nimport "file://%s/%s"\\nVentanaBase { id: ventana; acciones: studio.acciones; visible: false; %s { id: objeto; %s } }\\n' % (str(aplicacion.QML_DIR), carpeta, nombre, props))
 ok = app.cargar(ruta)
 QTimer.singleShot(400, app.app.quit); app.app.exec(); app.cerrar()
 print(json.dumps({"ok": ok, "errores": errores}))
@@ -112,14 +115,23 @@ def test_abre_y_cierra_su_ventana(tmp_path):
     assert "Git Studio" in datos["titulo"]
     graves = [e for e in datos["errores"] if "TypeError" in e or "ReferenceError" in e or "is not a type" in e or "Cannot assign" in e]
     assert not graves, "\n".join(graves)
-    # las operaciones de rediseno.md §3.3, cada una registrada una sola vez
-    for n in ("repo.analizar", "repo.obtener", "repo.enviar", "repo.sincronizar", "repo.confirmar", "archivo.anadir", "archivo.clonar",
-              "archivo.dolphin", "archivo.terminal", "repo.cambiar_rama", "repo.remotos", "repo.conflictos", "repo.configurar",
-              "repo.quitar", "herr.informe", "herr.estadisticas", "ventana.navegacion", "ventana.detalles", "ventana.inferior",
+    # las operaciones de la reingeniería (docs/reingenieria.md §3), cada una registrada una sola vez; sin los paneles
+    # de VentanaStudio
+    for n in ("repo.analizar", "repo.traer", "repo.obtener", "repo.enviar", "repo.sincronizar", "repo.confirmar",
+              "repo.preparar_todo", "repo.quitar_todo", "archivo.anadir", "archivo.clonar", "archivo.dolphin", "archivo.terminal",
+              "rama.nueva", "rama.etiqueta", "rama.cambiar", "rama.abortar", "repo.remotos", "repo.configurar", "repo.habilitar",
+              "repo.quitar", "ver.cambios", "ver.historial", "ver.ramas", "ver.conflictos", "ver.panorama", "ver.informes",
+              "ver.repositorios", "ver.salida", "herr.informe", "herr.estadisticas", "herr.sync_cli", "herr.directorio_base",
               "editar.filtrar", "editar.todo", "editar.invertir", "ventana.paleta", "app.ajustes", "app.acerca", "app.salir"):
         assert n in datos["acciones"], n
-    assert datos["menus"] == ["&Archivo", "&Editar", "&Ver", "&Repositorio", "&Herramientas", "A&justes", "Ay&uda"]
-    assert datos["barra"] == ["repo.analizar", "repo.obtener", "repo.enviar", "repo.sincronizar", "|", "repo.confirmar"]
+    assert not {"ventana.navegacion", "ventana.detalles", "ventana.inferior"} & set(datos["acciones"])
+    assert datos["menus"] == ["&Archivo", "&Editar", "&Ver", "&Repositorio", "Ra&ma", "&Herramientas", "A&justes", "Ay&uda"]
+    assert datos["barra"] == ["repo.analizar", "repo.traer", "repo.obtener", "repo.enviar", "repo.sincronizar"]
+    # los atajos de Git (decisiones del director): F5 actualizar, Ctrl+Mayús+S sincronizar
+    assert datos["atajos"]["repo.analizar"] == "F5" and datos["atajos"]["repo.sincronizar"] == "Ctrl+Shift+S"
+    assert datos["atajos"]["repo.confirmar"] == "Ctrl+Return" and datos["atajos"]["ventana.pantalla_completa"] == "F11"
+    # lo que publica o borra declara su estado; quitar del registro confirma con sus consecuencias
+    assert datos["operaciones"]["repo.quitar"] == ["escritura", True] and datos["operaciones"]["rama.abortar"] == ["escritura", True]
 
 
 @requiere_sistema
@@ -132,12 +144,19 @@ def test_main_smoke(tmp_path):
 
 
 COMPONENTES = sorted((p.parent.name, p.stem) for p in QML.glob("*/*.qml") if p.stem != "Resaltado")
+# lo que cada componente necesita del espacio (2026-11-02: reciben el controlador y la ventana)
+_ESP = "espacio: studio.espacio; ventana: ventana"
+PROPIEDADES = {"VistaCambios": _ESP, "VistaHistorial": _ESP, "VistaRamasEtiquetas": _ESP, "VistaConflictos": _ESP,
+               "DialogoNombre": _ESP, "CabeceraRepo": "espacio: studio.espacio; acciones: studio.acciones",
+               "EditorCommit": "espacio: studio.espacio", "PanelRepositorios": "repos: studio.repositorios",
+               "VistaPanorama": "repos: studio.repositorios; acciones: studio.acciones",
+               "VistaDiferencia": "diferencia: studio.espacio.diferencia", "ListaArchivos": "modelo: studio.espacio.noPreparados"}
 
 
 @requiere_sistema
 @pytest.mark.parametrize("carpeta,nombre", COMPONENTES, ids=[f"{c}/{n}" for c, n in COMPONENTES])
 def test_cada_componente_qml(carpeta, nombre, tmp_path):
-    r = correr_python(COMPONENTE, entorno_gui(tmp_path), nombre, carpeta)
+    r = correr_python(COMPONENTE, entorno_gui(tmp_path), nombre, carpeta, PROPIEDADES.get(nombre, ""))
     assert r.returncode == 0, r.stderr[-3000:]
     datos = json.loads(r.stdout.strip().splitlines()[-1])
     assert datos["ok"], r.stderr[-3000:]

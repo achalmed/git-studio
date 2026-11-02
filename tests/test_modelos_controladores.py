@@ -96,14 +96,15 @@ def test_fila_y_modelo(app):
 @requiere_binding
 def test_registro_alta_baja_configurar(app, piezas):
     repos, archivo = piezas["repos"], piezas["archivo"]
-    assert repos.total == 2 and [f["nombre"] for f in repos.modelo.todas()] == ["uno", "dos"]
+    # 2026-11-02: ordenados por grupo y nombre (el panel de repositorios los agrupa)
+    assert repos.total == 2 and [f["nombre"] for f in repos.modelo.todas()] == ["dos", "uno"]
     assert repos.anadir("", "main") and repos.anadir("uno", "main")          # errores
     assert repos.anadir("tres", "") == ""
     assert repos.total == 3 and "  - name: tres" in archivo.read_text(encoding="utf-8")
     assert repos.configurar("tres", "dev", False) == ""
-    assert repos.modelo.fila(2)["clave"] == "off" and "    branch: dev" in archivo.read_text(encoding="utf-8")
+    assert repos.modelo.fila(repos.modelo.indice_de("tres"))["clave"] == "off" and "    branch: dev" in archivo.read_text(encoding="utf-8")
     assert repos.configurar("nada", "x", True)
-    repos.fijarSeleccion([2])                  # la tercera fila visible
+    repos.fijarSeleccion([repos.filaVisibleDe("tres")])
     assert repos.seleccion == ["tres"]
     assert repos.quitarSeleccion() == 1 and repos.total == 2 and "tres" not in archivo.read_text(encoding="utf-8")
     repos.fijarSeleccion([0])
@@ -144,10 +145,10 @@ def test_analisis_detalles_y_filtros(app, piezas):
     assert "dos" in repos.diferencia("a.txt") and "tres" in repos.diferencia("nuevo.txt")
     # paleta: ir a
     entradas = repos.entradas_paleta("un")
-    assert [e["texto"] for e in entradas] == ["Ir a uno", "Ir a dos"]
+    assert [e["texto"] for e in entradas] == ["Ir a dos", "Ir a uno"]
     idos = []
     repos.irA.connect(idos.append)
-    entradas[0]["ejecutar"]()
+    entradas[1]["ejecutar"]()
     assert idos == ["uno"]
     # ramas: crear y cambiar
     assert repos.crearRama("prueba") == ""

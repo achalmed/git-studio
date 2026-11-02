@@ -92,6 +92,8 @@ class Repositorios(QObject):
                                  conflictos=e.get("conflictos", 0), actividad=e.get("actividad", ""),
                                  remoto=e.get("remoto", ""), upstream=e.get("upstream", ""),
                                  sin_seguimiento=e.get("sin_seguimiento", 0)))
+        # por grupo (la raíz primero) y nombre: el panel de repositorios los muestra por secciones contiguas
+        filas.sort(key=lambda f: (f["grupo"] != "(raíz)", f["grupo"].lower(), f["nombre"].lower()))
         self.modelo.poner(filas)
         self.filtrado.invalidate()
         self.cambiado.emit()
@@ -311,6 +313,11 @@ class Repositorios(QObject):
         return " · ".join(partes)
 
     @Property(str, notify=cambiado)
+    def haceAnalisis(self) -> str:
+        """«hace 3 min» desde el último análisis («nunca» si no lo hubo)."""
+        return hace(time.time() - self._analisis_en) if self._analisis_en else "nunca"
+
+    @Property(str, notify=cambiado)
     def directorioBase(self) -> str:
         return self.config.base_dir
 
@@ -485,20 +492,14 @@ class Repositorios(QObject):
         return "" if r.ok else r.output
 
     @Slot()
-    def abrirCarpeta(self) -> None:
-        d = self._detalles
-        if d and os.path.isdir(d["ruta"]):
-            subprocess.Popen(["xdg-open", d["ruta"]])
-
-    @Slot()
     def abrirTerminal(self) -> None:
-        d = self._detalles
-        if not d or not os.path.isdir(d["ruta"]):
+        ruta = self.config.repo_path(self._actual) if self._actual else ""
+        if not ruta or not os.path.isdir(ruta):
             return
         if shutil.which("konsole"):
-            subprocess.Popen(["konsole", "--workdir", d["ruta"]])
+            subprocess.Popen(["konsole", "--workdir", ruta])
         elif shutil.which("x-terminal-emulator"):
-            subprocess.Popen(["x-terminal-emulator"], cwd=d["ruta"])
+            subprocess.Popen(["x-terminal-emulator"], cwd=ruta)
         else:
             self.aviso.emit("No se encontró un emulador de terminal (konsole).", "aviso")
 

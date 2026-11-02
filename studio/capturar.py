@@ -25,8 +25,13 @@ def main() -> int:
     parser.add_argument("--esquema", help="archivo .colors de KDE (relanza con XDG_CONFIG_HOME temporal)")
     parser.add_argument("--repo", default="", help="repositorio que queda seleccionado (por omisión, el primero con cambios)")
     parser.add_argument("--paleta", default=None, help="abre la paleta de órdenes con este texto")
-    parser.add_argument("--ancho", type=int, default=1280)
-    parser.add_argument("--alto", type=int, default=800)
+    parser.add_argument("--ancho", type=int, default=1360)
+    parser.add_argument("--alto", type=int, default=860)
+    parser.add_argument("--muestra", action="store_true", help="repositorios de muestra en una carpeta temporal (HOME temporal: ninguna ruta de la máquina)")
+    parser.add_argument("--pestana", default="cambios", choices=("cambios", "historial", "ramas", "conflictos", "panorama"))
+    parser.add_argument("--archivo", default="", help="el archivo cuya diferencia se muestra en Cambios")
+    parser.add_argument("--commit", default="", help="el commit (por su mensaje) que queda elegido en Historial")
+    parser.add_argument("--lote", default="", choices=("", "obtener", "enviar", "sincronizar"), help="abre la previsualización de ese lote")
     args = parser.parse_args()
 
     if "GIT_STUDIO_CAPTURA" not in os.environ:          # primera pasada: entorno temporal (y esquema) y relanzar
@@ -48,6 +53,11 @@ def main() -> int:
             env = dict(os.environ, XDG_CONFIG_HOME=str(carpeta / "config"))
         env["XDG_CACHE_HOME"] = str(carpeta / "cache")
         env["GIT_STUDIO_CAPTURA"] = "1"
+        if args.muestra:                                 # reingeniería 2026-11-02: datos inventados, HOME temporal
+            import muestra
+            env["GIT_STUDIO_REPOS_CONFIG"] = str(muestra.crear(carpeta / "casa"))
+            env["XDG_DATA_HOME"] = env.get("XDG_DATA_HOME") or str(Path.home() / ".local" / "share")   # las fuentes del usuario
+            env["HOME"] = str(carpeta / "casa")
         orden = [sys.executable, str(AQUI / "capturar.py")] + [a for a in sys.argv[1:] if not a.startswith("--esquema") and a != args.esquema]
         return subprocess.run(orden, env=env).returncode
 
@@ -74,11 +84,30 @@ def main() -> int:
         nombre = args.repo or next((f["nombre"] for f in repos.modelo.todas() if f["clave"] in ("cambios", "conflicto")), "")
         if nombre:
             repos._ir_a(nombre)
-        raiz.setProperty("mostrarDetalles", True)
-        raiz.setProperty("mostrarInferior", True)
-        if args.paleta is not None:
-            QTimer.singleShot(900, lambda: piezas["interfaz"].pedir.emit("paleta", {"texto": args.paleta}))
-        app.capturar(args.salida, espera_ms=1800)
+        espacio, interfaz = piezas["espacio"], piezas["interfaz"]
+        if args.pestana == "panorama":
+            interfaz.pedir.emit("panorama", {})
+        else:
+            interfaz.pedir.emit("pestana_" + args.pestana, {})
+
+        def segundo_paso():
+            if tareas.activa or (nombre and not espacio.historial.filas):
+                QTimer.singleShot(100, segundo_paso)
+                return
+            if args.archivo:
+                preparado = any(a["ruta"] == args.archivo for a in espacio.preparados.todas())
+                espacio.verArchivo(args.archivo, preparado)
+            if args.commit:
+                c = next((c for c in espacio.historial.todas() if args.commit in c["resumen"]), None)
+                if c:
+                    interfaz.pedir.emit("commit", {"hash": c["hash"]})
+            if args.lote:
+                interfaz.pedir.emit(args.lote, {})
+            if args.paleta is not None:
+                QTimer.singleShot(600, lambda: interfaz.pedir.emit("paleta", {"texto": args.paleta}))
+            app.capturar(args.salida, espera_ms=1800)
+
+        QTimer.singleShot(300, segundo_paso)
 
     QTimer.singleShot(300, listo)
     codigo = app.app.exec()

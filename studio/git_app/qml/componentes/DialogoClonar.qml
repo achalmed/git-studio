@@ -4,8 +4,8 @@
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls as QQC2
-import QtQuick.Dialogs
 import org.kde.kirigami as Kirigami
+import GuiComun
 
 Kirigami.Dialog {
     id: dialogo
@@ -35,7 +35,7 @@ Kirigami.Dialog {
         profundidad.editText = clon.profundidad; protocolo.currentIndex = clon.protocolo === "https" ? 1 : 0
         open(); usuario.forceActiveFocus()
     }
-    FolderDialog { id: selector; title: "Carpeta destino"; onAccepted: destino.text = selectedFolder.toString().replace("file://", "") }
+    ElegirCarpeta { id: selector; titulo: "Carpeta destino del clonado"; onElegida: r => destino.text = r }
 
     StackLayout {
         currentIndex: dialogo.paso
@@ -109,7 +109,7 @@ Kirigami.Dialog {
                 RowLayout {
                     Kirigami.FormData.label: "Carpeta destino:"
                     QQC2.TextField { id: destino; Layout.fillWidth: true }
-                    QQC2.Button { icon.name: "folder"; text: "Elegir…"; onClicked: { selector.currentFolder = "file://" + destino.text; selector.open() } }
+                    QQC2.Button { icon.name: "folder"; text: "Elegir…"; onClicked: selector.abrir(destino.text) }
                 }
                 QQC2.ComboBox { id: profundidad; Kirigami.FormData.label: "Profundidad:"; editable: true; model: ["1", "10", "full"] }
                 QQC2.ComboBox { id: protocolo; Kirigami.FormData.label: "Protocolo:"; model: ["ssh", "https"] }

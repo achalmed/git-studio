@@ -5,6 +5,11 @@ corren en segundo plano con progreso en la barra de estado, su salida íntegra e
 por repositorio en la pestaña «Resultados» (lo que era `tableResult`). Sincronizar (pull · commit · push) conserva
 sus opciones: mensaje, solo verificar (`--check`), sin pull (`--no-pull`) y la ejecución del `sync.sh` original
 (modo CLI, por ProcessWorker). Ninguna llamada a git aquí: `sync_service` y `git_service`.
+
+Reingeniería 2026-11-02: **lotes con previsualización**. `plan(tipo, …)` dice, repo por repo y según el último análisis,
+qué hará obtener, enviar o sincronizar (traer N, confirmar M, enviar K, o por qué se salta); la ventana lo muestra y
+solo `ejecutarLote` lo ejecuta, con el estado de la operación (`escritura`; `publicacion` si envía; `simulacion` si
+solo verifica) y, tras enviar, la verificación aparte (↑ en 0).
 """
 
 from __future__ import annotations
@@ -39,7 +44,92 @@ class Operaciones(QObject):
         self.resumenCambiado.emit()
 
     # ------------------------------------------------------- pull y push
-    def _por_repo(self, que: str, nombres: list[str], operacion, verbo: str) -> None:
+    # ----------------------------------------------- lotes con previsualización
+    @Slot(str, bool, bool, "QVariantList", result="QVariantList")
+    def plan(self, tipo: str, sin_pull: bool = False, solo_verificar: bool = False, nombres=None) -> list:
+        """El plan por repositorio de `tipo` (obtener · enviar · sincronizar) sobre `nombres` (la ventana los da: el repo
+        abierto, o la selección del panorama); vacío = todos los del registro (los desactivados aparecen, sin marcar).
+        Cada fila: {repo, incluido, pasos, motivo, nivel}. Según el último análisis (la ventana ofrece reanalizar)."""
+        filas = []
+        nombres = [str(n) for n in (nombres or [])] or [r.name for r in self.repos.config.repos]
+        for nombre in nombres:
+            f = self.repos.modelo.fila(self.repos.modelo.indice_de(nombre))
+            if not f:
+                continue
+            pasos, motivo, nivel, incluido = [], "", "positivo", True
+            if not f["habilitado"]:
+                incluido, motivo, nivel = False, "desactivado: no entra en los lotes", "inactivo"
+            elif f["clave"] in ("no_encontrado", "no_repo"):
+                incluido, motivo, nivel = False, f["estado"].lower(), "negativo"
+            elif f["conflictos"]:
+                incluido, motivo, nivel = False, "tiene conflictos: resuélvalos antes", "negativo"
+            elif not f["analizado"]:
+                motivo, nivel = "sin analizar: el plan se sabrá al ejecutar", "neutro"
+                pasos = {"obtener": ["pull"], "enviar": ["push"], "sincronizar": ["pull", "commit", "push"]}.get(tipo, [])
+            elif tipo == "obtener":
+                if f["atras"]:
+                    pasos.append(f"traer {f['atras']} commit(s)")
+                else:
+                    motivo, nivel = "nada que traer según el análisis (se ejecuta igual: pull)", "neutro"
+                if f["modificados"]:
+                    motivo, nivel = f"{f['modificados']} cambio(s) locales: el pull falla si tocan los mismos archivos", "neutro"
+            elif tipo == "enviar":
+                if f["atras"] and f["adelante"]:
+                    incluido, motivo, nivel = False, "divergido: el remoto rechazaría el envío; obtenga primero", "negativo"
+                elif f["adelante"]:
+                    pasos.append(f"enviar {f['adelante']} commit(s) a {f.get('upstream') or 'su remoto'}")
+                else:
+                    incluido, motivo, nivel = False, "nada que enviar", "inactivo"
+            else:
+                if not sin_pull:
+                    pasos.append(f"traer {f['atras']} commit(s)" if f["atras"] else "pull")
+                if f["modificados"]:
+                    pasos.append(f"confirmar {f['modificados']} archivo(s)")
+                if f["adelante"] or f["modificados"]:
+                    pasos.append("enviar")
+                if not pasos or pasos == ["pull"] and not f["modificados"] and not f["adelante"]:
+                    motivo, nivel = "sin cambios que confirmar ni enviar", "neutro"
+                if solo_verificar:
+                    motivo, nivel = "solo verificación: no se escribe nada", "neutro"
+            filas.append({"repo": nombre, "incluido": incluido, "pasos": " · ".join(pasos), "motivo": motivo, "nivel": nivel})
+        return filas
+
+    @Slot(str, "QVariantList", str, bool, bool, bool)
+    def ejecutarLote(self, tipo: str, nombres, mensaje: str = "", solo_verificar: bool = False, sin_pull: bool = False,
+                     por_cli: bool = False) -> None:
+        """Ejecuta el plan que el usuario aceptó en la previsualización, sobre esos repositorios."""
+        nombres = [str(n) for n in nombres]
+        if not nombres:
+            self.aviso.emit("El plan no incluye ningún repositorio.", "informacion")
+            return
+        if tipo == "obtener":
+            self._por_repo("obtener", nombres, git_service.pull, "pull", estado="escritura")
+        elif tipo == "enviar":
+            self._por_repo("enviar", nombres, git_service.push, "push", estado="publicacion",
+                           verificar=self._verificar_enviados(nombres))
+        elif tipo == "sincronizar":
+            self._sincronizar(nombres, mensaje, solo_verificar, sin_pull, por_cli)
+
+    def _verificar_enviados(self, nombres: list[str]):
+        """Tras un push: cada repo enviado sin errores debe quedar con ↑ 0 respecto a su remoto."""
+        config = self.repos.config
+
+        def verificar(filas):
+            pendientes = []
+            for f in filas:
+                if f["resultado"] != "hecho":
+                    continue
+                ruta = config.repo_path(f["repo"])
+                rama = git_service.current_branch(ruta)
+                if rama and git_service.count_ahead(ruta, rama):
+                    pendientes.append(f["repo"])
+            hechos = sum(1 for f in filas if f["resultado"] == "hecho")
+            return (not pendientes, f"{hechos} repo(s) al día con su remoto" if not pendientes
+                    else "siguen con commits sin enviar: " + ", ".join(pendientes))
+        return verificar
+
+    def _por_repo(self, que: str, nombres: list[str], funcion, verbo: str, estado: str = "", verificar=None) -> None:
+        """`funcion(ruta)` (pull o push de git_service) en cada repo, con su resultado por repo en «Resultados»."""
         config = self.repos.config
         rutas = [(n, config.repo_path(n)) for n in nombres]
 
@@ -55,7 +145,7 @@ class Operaciones(QObject):
                     filas.append({"repo": nombre, "resultado": "error", "detalle": "no es un repositorio git", "nivel": "negativo"})
                     continue
                 message_cb("cmd", f"$ git -C {ruta} {verbo}")
-                r = operacion(ruta)
+                r = funcion(ruta)
                 message_cb("out" if r.ok else "err", r.output or "(sin salida)")
                 filas.append({"repo": nombre, "resultado": "hecho" if r.ok else "error",
                               "detalle": (r.output.splitlines() or [""])[-1][:120], "nivel": "positivo" if r.ok else "negativo"})
@@ -71,7 +161,8 @@ class Operaciones(QObject):
             self.repos.reanalizar(nombres)
             self.terminada.emit(que, nombres)
 
-        self.tareas.funcion(f"{que.capitalize()} ({len(nombres)})…", trabajo, al_terminar=listo)
+        self.tareas.funcion(f"{que.capitalize()} ({len(nombres)})…", trabajo, al_terminar=listo, operacion=estado,
+                            verificar=verificar, error=False)        # los fallos por repo van a Resultados y al aviso
 
     @Slot()
     def obtener(self) -> None:
@@ -84,7 +175,10 @@ class Operaciones(QObject):
     # ------------------------------------------------------- sincronizar
     @Slot(str, bool, bool, bool)
     def sincronizar(self, mensaje: str, solo_verificar: bool, sin_pull: bool, por_cli: bool) -> None:
-        nombres = [n for n in self.repos.nombres_objetivo() if (e := self.repos.config.find(n)) and e.enabled]
+        self._sincronizar(self.repos.nombres_objetivo(), mensaje, solo_verificar, sin_pull, por_cli)
+
+    def _sincronizar(self, nombres: list[str], mensaje: str, solo_verificar: bool, sin_pull: bool, por_cli: bool) -> None:
+        nombres = [n for n in nombres if (e := self.repos.config.find(n)) and e.enabled]
         if not nombres:
             self.aviso.emit("No hay repositorios habilitados que sincronizar.", "aviso")
             return
@@ -110,7 +204,8 @@ class Operaciones(QObject):
 
         nombre_tarea = "Verificando repositorios…" if solo_verificar else "Sincronizando repositorios…"
         self.tareas.funcion(nombre_tarea, sync_service.sync_repos, config, nombres, mensaje, check_only=solo_verificar,
-                            no_pull=sin_pull, al_terminar=listo)
+                            no_pull=sin_pull, al_terminar=listo, operacion="simulacion" if solo_verificar else "publicacion",
+                            error={"descripcion": "La sincronización no pudo terminar"})
 
     def _sincronizar_cli(self, nombres: list[str], mensaje: str, solo_verificar: bool, sin_pull: bool) -> None:
         """El `sync.sh` original con las mismas opciones; su salida, íntegra, en el panel inferior."""
@@ -131,7 +226,8 @@ class Operaciones(QObject):
             self.repos.reanalizar(nombres)
             self.terminada.emit("sincronizar", nombres)
 
-        self.tareas.proceso("sync.sh (CLI)", argv, cwd=str(BACKEND_SYNC), al_terminar=listo)
+        self.tareas.proceso("sync.sh (CLI)", argv, cwd=str(BACKEND_SYNC), al_terminar=listo,
+                            operacion="simulacion" if solo_verificar else "publicacion")
 
     # ---------------------------------------------------------- confirmar
     @Slot(str, result=str)

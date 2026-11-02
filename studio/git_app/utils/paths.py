@@ -6,6 +6,7 @@ la raíz de este repo (git-studio): son sus suites de primer nivel, junto a stud
 La raíz del workspace (DOCS_ROOT) sale de core/env por gui_comun.rutas.
 """
 
+import os
 from pathlib import Path
 
 from gui_comun import rutas
@@ -30,4 +31,6 @@ BACKEND_SYNC = REPO / BACKENDS["sync"]
 # Archivo de configuración de repos COMPARTIDO con la suite CLI git_sync_respos
 # (en este mismo repo): la GUI y sync.sh/status.sh leen y escriben el mismo
 # archivo, de modo que nunca se desincronizan.
-REPOS_CONFIG_FILE = BACKEND_SYNC / "repos-config.yml"
+# `GIT_STUDIO_REPOS_CONFIG` lo cambia **solo para pruebas y capturas** (un registro de muestra en una carpeta temporal);
+# no es un segundo registro del espacio de trabajo.
+REPOS_CONFIG_FILE = Path(os.environ.get("GIT_STUDIO_REPOS_CONFIG") or BACKEND_SYNC / "repos-config.yml")
