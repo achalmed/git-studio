@@ -1,7 +1,7 @@
 ---
 tipo: estado
 estado: activo
-actualizado: 2026-10-31
+actualizado: 2026-11-01
 ---
 # estado.md — git-studio (privado y sin remoto)
 
@@ -21,6 +21,12 @@ nada en curso
 
 ## Por hacer
 
+- 2026-11-01 · dueño: **el autor** · aprobar el rediseño de Git Studio como espacio de trabajo (`docs/rediseno.md`
+  §8, R1–R5: una sola ventana, tabla densa, panel de detalles, consola inferior, sin marca dentro; prototipo QML +
+  Kirigami capturado en `docs/figuras/`). Es el piloto de la arquitectura QML de la familia
+  (`~/Documents/gui-comun/docs/arquitectura-qml-kirigami.md`). Hasta entonces no se toca `studio/`.
+- 2026-11-01 · dueño: director · `CLAUDE.md` y `docs/decisiones.md` citan `core/py-common/gui_comun`, que desde el
+  2026-10-31 es el repo `gui-comun` (RQ-DOC-06 en el validador); se corrige con la migración del piloto.
 - 2026-10-27 · dueño: el autor · elegir remoto (o dejarlo local) para este repo.
 - 2026-10-04 · dueño: el autor · ¿se genera `repos-config.yml` desde `meta/workspace.yml` o se acepta como registro propio? Hoy es un inventario a mano que no recoge buena parte de los repos del workspace e incluye uno retirado (`scripts_for_zotero`).
 - 2026-10-04 · dueño: el autor · N-03: un comentario en la misma línea rompe una entrada (`docencia/contenido`): ni el `awk` de `script_git_sync_respos/lib/config.sh` ni `studio/git_app/services/config_service.py` lo quitan, y ese repo no se encuentra en `sync.sh`, `status.sh` ni la GUI.
