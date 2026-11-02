@@ -20,7 +20,7 @@ diseño anterior, aprobado el 2026-11-01, está en `rediseno.md`; este documento
 
 ### 1.1 Visual y de arquitectura de interacción
 
-- **Es Dolphin con datos de Git.** `qml/Main.qml` es una `VentanaStudio`: navegación de filtros a la izquierda, tabla de
+- **Es Dolphin con datos de Git.** `studio/git_app/qml/Main.qml` es una `VentanaStudio`: navegación de filtros a la izquierda, tabla de
   repositorios en el centro, panel de detalles a la derecha con cinco pestañas, consola abajo y barra de estado. La
   tabla es la experiencia principal; el historial y la diferencia, lo que importa en Git, viven en pestañas de un panel
   lateral de 24 unidades de ancho.
@@ -73,7 +73,7 @@ commits; `fetch`; previsualización de lotes; confirmación redactada de lo que 
 
 ### 1.6 Riesgos
 
-- **Datos del autor**: Git Studio opera sobre ~40 repos reales. Toda escritura nueva (preparar, descartar, borrar rama,
+- **Datos del autor**: Git Studio opera sobre los repos reales del registro (`repos-config.yml`). Toda escritura nueva (preparar, descartar, borrar rama,
   fusionar, resolver) pasa por `git_service` y por confirmación cuando no se puede deshacer; descartar un archivo nuevo
   lo manda a la **papelera** (`gio trash`), no lo borra.
 - **Rendimiento**: el grafo de un repo grande; se limita a los 400 últimos commits (`--max-count`) con «cargar más».
