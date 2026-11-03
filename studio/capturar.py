@@ -28,7 +28,7 @@ def main() -> int:
     parser.add_argument("--ancho", type=int, default=1360)
     parser.add_argument("--alto", type=int, default=860)
     parser.add_argument("--muestra", action="store_true", help="repositorios de muestra en una carpeta temporal (HOME temporal: ninguna ruta de la máquina)")
-    parser.add_argument("--pestana", default="cambios", choices=("cambios", "historial", "ramas", "conflictos", "panorama"))
+    parser.add_argument("--pestana", default="cambios", choices=("cambios", "historial", "ramas", "conflictos", "guardados", "panorama"))
     parser.add_argument("--archivo", default="", help="el archivo cuya diferencia se muestra en Cambios")
     parser.add_argument("--commit", default="", help="el commit (por su mensaje) que queda elegido en Historial")
     parser.add_argument("--lote", default="", choices=("", "obtener", "enviar", "sincronizar"), help="abre la previsualización de ese lote")
@@ -98,8 +98,11 @@ def main() -> int:
         else:
             interfaz.pedir.emit("pestana_" + args.pestana, {})
 
+        intentos = [0]
+
         def segundo_paso():
-            if tareas.activa or (nombre and not espacio.historial.filas):
+            intentos[0] += 1                 # un nombre que no está (p. ej. sin su grupo) ya no espera para siempre
+            if intentos[0] < 150 and (tareas.activa or (nombre and not espacio.historial.filas)):
                 QTimer.singleShot(100, segundo_paso)
                 return
             if args.archivo:

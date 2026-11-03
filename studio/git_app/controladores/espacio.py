@@ -6,7 +6,11 @@ Lo que la ventana muestra del repositorio actual (`Repositorios.actual`), al est
 - **Historial**: el grafo de todas las ramas (carriles de `services/grafo.py`), un commit con sus archivos y su
   diferencia, o la comparación entre dos commits;
 - **Ramas y etiquetas**: con su seguimiento (↑↓); cambiar, crear, fusionar, borrar; crear y borrar etiquetas;
-- **Conflictos**: la versión nuestra y la suya, quedarse con una, marcar resuelto, abortar la fusión.
+- **Conflictos**: la versión nuestra y la suya, quedarse con una, editar el resultado aquí mismo (el `EditorTexto` de
+  la base), marcar resuelto, abortar la fusión o el cherry-pick;
+- **Guardados** (stash, 2026-11-03): guardar los cambios, ver cada guardado con sus archivos y su diferencia,
+  aplicarlo (y quitarlo) o borrarlo; **cherry-pick** de un commit del historial; la **autoría** (blame) de un archivo;
+  **preparar, quitar o descartar líneas sueltas** de un trozo (`gui_comun.diferencias.parche_de_lineas`).
 
 Las lecturas van en una tarea silenciosa; las escrituras rápidas (preparar, quitar) en el acto; las que pueden tardar o
 ejecutan ganchos (confirmar, cambiar de rama, fusionar, traer) como tareas con su estado (`operacion=`). Un fallo de git
@@ -18,14 +22,18 @@ from __future__ import annotations
 import os
 import time
 
+from gui_comun import diferencias
 from gui_comun import errores as _errores
+from gui_comun.editor import ControladorEditor
 from gui_comun.modelos import ModeloLista
 from gui_comun.qt import QFileSystemWatcher, QObject, QTimer, Property, Signal, Slot
 
-from git_app.services import diferencias, git_service, grafo, papelera
+from git_app.services import git_service, grafo, papelera
 
 ROLES_ARCHIVO = ("ruta", "origen", "tipo", "conflicto", "preparado", "nombre", "carpeta")
-ROLES_FILA = ("tipo", "trozo", "izqNum", "izq", "izqTipo", "derNum", "der", "derTipo")
+ROLES_FILA = ("tipo", "trozo", "izqNum", "izq", "izqTipo", "derNum", "der", "derTipo", "izqLinea", "derLinea")
+ROLES_GUARDADO = ("ref", "mensaje", "rama", "hace", "hash")
+ROLES_AUTORIA = ("numero", "texto", "hash", "corto", "autor", "hace", "resumen")
 ROLES_COMMIT = ("hash", "corto", "resumen", "autor", "hace", "refs", "columna", "segmentos", "colores", "carriles", "cabeza")
 ROLES_RAMA = ("nombre", "tipo", "actual", "upstream", "adelante", "atras", "sinRemoto", "objeto", "asunto", "hace")
 LIMITE_HISTORIAL = 400
@@ -63,6 +71,9 @@ class Diferencia(QObject):
 
     def parche(self, indice: int) -> str:
         return diferencias.parche_de_trozo(self._d, indice)
+
+    def parche_lineas(self, filas: list, inverso: bool) -> str:
+        return diferencias.parche_de_lineas(self._d, {int(f) for f in filas}, inverso=inverso)
 
     @Property(str, notify=cambiada)
     def ruta(self) -> str:
@@ -122,6 +133,13 @@ class Espacio(QObject):
         self._ramas = ModeloLista(ROLES_RAMA, parent=self)
         self._diff = Diferencia(self)
         self._diff_commit = Diferencia(self)
+        self._guardados = ModeloLista(ROLES_GUARDADO, parent=self)
+        self._archivos_guardado = ModeloLista(("tipo", "ruta", "origen", "nombre", "carpeta"), parent=self)
+        self._diff_guardado = Diferencia(self)
+        self._guardado = ""
+        self._autoria = ModeloLista(ROLES_AUTORIA, parent=self)
+        self._autoria_ruta = ""
+        self.editor_conflictos = ControladorEditor(consola)      # el resultado de un conflicto, editable aquí
         self._commit: dict = {}
         self._comparar = ""
         self._limite = LIMITE_HISTORIAL
@@ -222,7 +240,8 @@ class Espacio(QObject):
             fusion = git_service.merge_in_progress(ruta)
             cabezas = git_service.merge_heads(ruta) if fusion else {}
             commits = grafo.carriles(git_service.graph_log(ruta, limite))
-            return dict(entradas=entradas, rama=rama or "(HEAD separada)", upstream=upstream, ramas=ramas,
+            guardados = git_service.stash_list(ruta)
+            return dict(guardados=guardados, entradas=entradas, rama=rama or "(HEAD separada)", upstream=upstream, ramas=ramas,
                         adelante=actual.get("adelante", 0), atras=actual.get("atras", 0), fusion=fusion,
                         cabezas=cabezas, commits=commits, sin_commits=not git_service.has_head(ruta))
 
@@ -237,12 +256,16 @@ class Espacio(QObject):
         self._preparados.poner([_archivo(e) for e in entradas if e["preparado"]])
         self._conflictos.poner([_archivo(e) for e in entradas if e["conflicto"]])
         self._ramas.poner(d["ramas"])
+        self._guardados.poner(d.get("guardados", []))
+        if self._guardado and not any(g["ref"] == self._guardado for g in d.get("guardados", [])):
+            self.elegirGuardado("")
         self._historial.poner([{"hash": c["hash"], "corto": c["corto"], "resumen": c["resumen"], "autor": c["autor"],
                                 "hace": git_service.relativo(c["marca"]), "refs": c["refs"], "columna": c["columna"],
                                 "segmentos": c["segmentos"], "colores": c["colores"], "carriles": c["carriles"],
                                 "cabeza": any(r.startswith("HEAD") for r in c["refs"])} for c in d["commits"]])
         self._estado = {"rama": d["rama"], "upstream": d["upstream"], "adelante": d["adelante"], "atras": d["atras"],
                         "fusion": d["fusion"], "nuestra": d["cabezas"].get("nuestra", ""), "suya": d["cabezas"].get("suya", ""),
+                        "cherryPick": d["cabezas"].get("tipo") == "cherry-pick", "guardados": len(d.get("guardados", [])),
                         "sinCommits": d["sin_commits"], "commits": len(d["commits"]),
                         "masHistorial": len(d["commits"]) >= self._limite}
         self._cargado_en = time.time()
@@ -312,6 +335,42 @@ class Espacio(QObject):
     def descartarTrozo(self, indice: int) -> bool:
         """Eliminación: devuelve el trozo a como está en el índice. La vista lo confirma antes."""
         return self._trozo(indice, cached=False, reverse=True, que="descartar")
+
+    # ------------------------------------------------- líneas sueltas (pendientes 2026-11-03)
+    def _lineas(self, filas: list, cached: bool, reverse: bool, que: str) -> bool:
+        """Solo las filas elegidas de la diferencia: preparar (adelante, al índice), quitar del índice o descartar en el
+        árbol (al revés: el parche se arma con `inverso` para que lo no elegido quede como contexto)."""
+        if not filas:
+            return False
+        parche = self._diff.parche_lineas(list(filas), inverso=reverse)
+        if not parche:
+            self.aviso.emit("Las filas elegidas no tienen cambios (elija líneas añadidas o quitadas).", "aviso")
+            return False
+        r = git_service.apply_patch(self._ruta, parche, cached=cached, reverse=reverse)
+        self.consola.escribir(f"$ git -C {self._ruta} apply --recount{' --cached' if cached else ''}{' -R' if reverse else ''} "
+                              f"({len(filas)} línea(s) de {self._diff.ruta})", "cmd")
+        if not r.ok:
+            self._fallo(f"No se pudo {que} las líneas elegidas", r, self._diff.ruta,
+                        "Actualice (F5): el archivo pudo cambiar desde que se leyó la diferencia.")
+            return False
+        self.recargar()
+        return True
+
+    @Slot("QVariantList", result=bool)
+    def prepararLineas(self, filas: list) -> bool:
+        if self._diff.nuevo:                          # un archivo sin seguimiento no tiene índice con el que partir
+            self.aviso.emit("Un archivo nuevo se prepara entero (aún no tiene versión en el índice).", "aviso")
+            return False
+        return self._lineas(filas, cached=True, reverse=False, que="preparar")
+
+    @Slot("QVariantList", result=bool)
+    def quitarLineas(self, filas: list) -> bool:
+        return self._lineas(filas, cached=True, reverse=True, que="quitar del índice")
+
+    @Slot("QVariantList", result=bool)
+    def descartarLineas(self, filas: list) -> bool:
+        """Eliminación: esas líneas vuelven a como están en el índice. La vista lo confirma antes."""
+        return self._lineas(filas, cached=False, reverse=True, que="descartar")
 
     # ---------------------------------------------------------------- archivos
     def _hecho(self, r, descripcion: str, recurso: str, accion: str = "") -> bool:
@@ -454,7 +513,7 @@ class Espacio(QObject):
 
     # ------------------------------------------------------------------- ramas
     def _escritura(self, nombre_tarea: str, fn, descripcion_error: str, accion: str = "", verificar=None,
-                   reanalizar: bool = True) -> None:
+                   reanalizar: bool = True, operacion: str = "escritura") -> None:
         ruta, nombre = self._ruta, self._nombre
 
         def trabajo(progress_cb=None, cancel_cb=None, message_cb=None):
@@ -472,7 +531,7 @@ class Espacio(QObject):
         def fallo(_texto):
             self.recargar()
 
-        self.tareas.funcion(nombre_tarea, trabajo, operacion="escritura", verificar=verificar, al_terminar=listo,
+        self.tareas.funcion(nombre_tarea, trabajo, operacion=operacion, verificar=verificar, al_terminar=listo,
                             al_fallar=fallo, error={"descripcion": descripcion_error, "recurso": ruta, **({"accion": accion} if accion else {})})
 
     @Slot(str, str)
@@ -544,7 +603,87 @@ class Espacio(QObject):
                             al_terminar=lambda _s: (self.recargar(), self.repos.reanalizar([nombre])),
                             error={"descripcion": f"No se pudo traer de los remotos de «{nombre}»", "recurso": ruta})
 
+    # ------------------------------------------------------- guardados (stash, pendientes 2026-11-03)
+    guardados = Property(QObject, lambda self: self._guardados, constant=True)
+    archivosGuardado = Property(QObject, lambda self: self._archivos_guardado, constant=True)
+    diferenciaGuardado = Property(QObject, lambda self: self._diff_guardado, constant=True)
+    guardadoCambiado = Signal()
+
+    @Property(str, notify=guardadoCambiado)
+    def guardado(self) -> str:
+        return self._guardado
+
+    @Slot(str)
+    def elegirGuardado(self, ref: str) -> None:
+        self._guardado = ref
+        self._archivos_guardado.poner([] if not ref or not self._ruta else
+                                      [{**a, "nombre": a["ruta"].rpartition("/")[2], "carpeta": a["ruta"].rpartition("/")[0]}
+                                       for a in git_service.stash_files(self._ruta, ref)])
+        self._diff_guardado.limpiar()
+        primero = self._archivos_guardado.todas()[:1]
+        if primero:
+            self.verArchivoGuardado(primero[0]["ruta"])
+        self.guardadoCambiado.emit()
+
+    @Slot(str)
+    def verArchivoGuardado(self, ruta: str) -> None:
+        if self._guardado and ruta:
+            self._diff_guardado.poner(ruta, git_service.stash_file_diff(self._ruta, self._guardado, ruta))
+
+    @Slot(str, bool)
+    def guardarCambios(self, mensaje: str, incluir_nuevos: bool) -> None:
+        """Escritura: guarda lo no confirmado (árbol e índice; con `incluir_nuevos`, lo sin seguimiento) y deja el árbol
+        limpio. Se verifica que el árbol quedó sin cambios y que hay un guardado más."""
+        ruta, antes = self._ruta, self._guardados.filas
+        self._escritura("Guardar los cambios", lambda r: git_service.stash_push(r, mensaje.strip(), incluir_nuevos),
+                        "No se pudieron guardar los cambios", "Revise la salida de git (F4).",
+                        verificar=lambda _s: (len(git_service.stash_list(ruta)) == antes + 1
+                                              and not [e for e in git_service.status_entries(ruta) if incluir_nuevos or e["tipo"] != "?"],
+                                              "un guardado más y el árbol limpio"))
+
+    @Slot(str, bool)
+    def aplicarGuardado(self, ref: str, quitar: bool) -> None:
+        """Escritura: aplica un guardado al árbol (y, con `quitar`, lo borra de la lista si se aplicó sin conflicto)."""
+        self._escritura("Aplicar el guardado" + (" y quitarlo" if quitar else ""), lambda r: git_service.stash_apply(r, ref, quitar),
+                        f"No se pudo aplicar {ref}",
+                        "Si chocó con cambios del árbol, guárdelos o confírmelos antes; si quedaron conflictos, resuélvalos en Conflictos.")
+
+    @Slot(str)
+    def borrarGuardado(self, ref: str) -> None:
+        """Eliminación: borra un guardado de la lista (la vista lo confirma antes; no se puede deshacer desde aquí)."""
+        ruta, antes = self._ruta, self._guardados.filas
+        self._escritura("Borrar el guardado", lambda r: git_service.stash_drop(r, ref), f"No se pudo borrar {ref}",
+                        operacion="eliminacion",
+                        verificar=lambda _s: (len(git_service.stash_list(ruta)) == antes - 1, "un guardado menos"))
+
+    # ----------------------------------------------------------- cherry-pick y autoría (pendientes 2026-11-03)
+    @Slot(str)
+    def cherryPick(self, hash_: str) -> None:
+        """Escritura: copia el commit sobre la rama actual. Si choca, la pestaña Conflictos lo resuelve (o lo aborta)."""
+        corto = hash_[:8]
+        self._escritura(f"Cherry-pick de {corto}", lambda r: git_service.cherry_pick(r, hash_),
+                        f"El cherry-pick de {corto} no terminó",
+                        "Si hay conflictos, resuélvalos en la pestaña Conflictos y confirme, o aborte el cherry-pick.")
+
+    autoria = Property(QObject, lambda self: self._autoria, constant=True)
+    autoriaCambiada = Signal()
+
+    @Property(str, notify=autoriaCambiada)
+    def autoriaRuta(self) -> str:
+        return self._autoria_ruta
+
+    @Slot(str, str)
+    def verAutoria(self, ruta: str, ref: str) -> None:
+        """La autoría (blame) de `ruta`: en el árbol de trabajo o, con `ref`, en ese commit. Solo lectura."""
+        self._autoria_ruta = ruta
+        self._autoria.poner(git_service.blame(self._ruta, ruta, ref) if self._ruta and ruta else [])
+        if ruta and self._autoria.filas == 0:
+            self.aviso.emit(f"Sin autoría para «{ruta}» (¿archivo nuevo, binario o fuera del historial?).", "aviso")
+        self.autoriaCambiada.emit()
+
     # --------------------------------------------------------------- conflictos
+    editorConflictos = Property(QObject, lambda self: self.editor_conflictos, constant=True)
+
     @Slot(str, result="QVariantMap")
     def versiones(self, ruta: str) -> dict:
         if not self._ruta:
@@ -558,6 +697,7 @@ class Espacio(QObject):
         v["marcas"] = "<<<<<<<" in v["resultado"]
         v["nombreNuestra"] = self._estado.get("nuestra", "") or "HEAD"
         v["nombreSuya"] = self._estado.get("suya", "") or "la otra rama"
+        v["rutaAbsoluta"] = os.path.join(self._ruta, ruta)
         return v
 
     @Slot(str, str, result=bool)

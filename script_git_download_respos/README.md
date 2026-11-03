@@ -95,7 +95,8 @@ workspace (`core/shell-lib/logger.sh`, en su raíz), que `lib/logger.sh` busca s
   solo se envía como cabecera de autorización. No está verificado contra la API si con token aparecen los
   privados (ver `estado.md` §Por hacer). Con `-m list` o `-m single` no se consulta la API: se clona
   por nombre con las credenciales de git (clave SSH o HTTPS).
-- **`-t` deja el token visible** en la lista de procesos mientras corre; es preferible `GITHUB_TOKEN`.
+- **`-t` deja el token visible** en la lista de procesos mientras corre (`main.sh` lo recibe como argumento; avisa);
+  es preferible `GITHUB_TOKEN`. A `curl` ya no se le pasa en los argumentos: va por su entrada estándar.
 - **`-n` no escribe, pero consulta la API** en modo `all`. Si la carpeta destino no existe, solo anuncia que
   se crearía. En simulación, «Descargados» significa «se clonarían».
 - **`-m single` toma `-r` entero como un nombre**: `-r "a,b"` no clona dos repos, intenta uno llamado `a,b`.

@@ -5,6 +5,7 @@ import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls as QQC2
 import org.kde.kirigami as Kirigami
+import GuiComun
 
 QQC2.SplitView {
     id: raiz
@@ -15,6 +16,14 @@ QQC2.SplitView {
     property string comparado: ""
     signal crearRamaEn(string hash)
     signal etiquetarEn(string hash)
+    signal autoria(string ruta, string ref)
+
+    function pedirCherryPick(hash, corto, resumen) {
+        ventana.confirmar({ titulo: "Cherry-pick de " + corto, operacion: "escritura", operacionTexto: "Escritura",
+                            consecuencias: "Se copia el commit «" + resumen + "» (" + corto + ") sobre «" + (espacio.estado.rama || "") + "» como un commit nuevo (git cherry-pick -x: el mensaje dice de dónde viene). Si choca, quedan conflictos para resolver en la pestaña Conflictos o abortar.",
+                            textoAceptar: "Copiar el commit", icono: "vcs-commit" },
+                          () => espacio.cherryPick(hash))
+    }
     orientation: Qt.Vertical
 
     function elegir(hash, comparar) {
@@ -71,7 +80,7 @@ QQC2.SplitView {
                     else lista.currentIndex = fila.index
                 }
             }
-            TapHandler { acceptedButtons: Qt.RightButton; onTapped: { menuCommit.hash = fila.hash; menuCommit.corto = fila.corto; menuCommit.popup() } }
+            TapHandler { acceptedButtons: Qt.RightButton; onTapped: { menuCommit.hash = fila.hash; menuCommit.corto = fila.corto; menuCommit.resumen = fila.resumen; menuCommit.popup() } }
             Accessible.name: corto + " " + resumen + " · " + autor + " · " + hace
             // el grafo ocupa la fila entera de arriba abajo (fuera del relleno del delegado): así los carriles se tocan
             GrafoFila {
@@ -169,6 +178,7 @@ QQC2.SplitView {
                     width: ListView.view.width
                     highlighted: ruta === raiz.espacio.diferenciaCommit.ruta
                     onClicked: raiz.espacio.verArchivoCommit(ruta)
+                    TapHandler { acceptedButtons: Qt.RightButton; onTapped: { menuArchivoCommit.ruta = parent.ruta; menuArchivoCommit.tipo = parent.tipo; menuArchivoCommit.popup() } }
                     Accessible.name: tipo + " " + ruta
                     contentItem: RowLayout {
                         QQC2.Label { text: parent.parent.tipo; font.family: Kirigami.Theme.fixedWidthFont.family; font.bold: true; Layout.preferredWidth: Kirigami.Units.gridUnit
@@ -179,10 +189,10 @@ QQC2.SplitView {
                 }
             }
         }
-        VistaDiferencia {
+        VistaComparacion {
             QQC2.SplitView.fillWidth: true
             diferencia: raiz.espacio.diferenciaCommit
-            modo: "lectura"
+            nombreAccesible: "Diferencia del commit"
             mensajeVacio: "Elija un archivo del commit"
         }
     }
@@ -191,11 +201,20 @@ QQC2.SplitView {
         id: menuCommit
         property string hash: ""
         property string corto: ""
+        property string resumen: ""
+        QQC2.MenuItem { text: "Cherry-pick a la rama actual…"; icon.name: "vcs-commit"; enabled: !raiz.espacio.estado.fusion; onTriggered: raiz.pedirCherryPick(menuCommit.hash, menuCommit.corto, menuCommit.resumen) }
+        QQC2.MenuSeparator {}
         QQC2.MenuItem { text: "Comparar con el elegido"; icon.name: "document-compare"; enabled: raiz.elegido !== "" && raiz.elegido !== menuCommit.hash; onTriggered: raiz.elegir(menuCommit.hash, true) }
         QQC2.MenuItem { text: "Crear una rama aquí…"; icon.name: "vcs-branch"; onTriggered: raiz.crearRamaEn(menuCommit.hash) }
         QQC2.MenuItem { text: "Crear una etiqueta aquí…"; icon.name: "tag"; onTriggered: raiz.etiquetarEn(menuCommit.hash) }
         QQC2.MenuSeparator {}
         QQC2.MenuItem { text: "Copiar el identificador"; icon.name: "edit-copy"; onTriggered: { copia.text = menuCommit.hash; copia.selectAll(); copia.copy() } }
+    }
+    QQC2.Menu {
+        id: menuArchivoCommit
+        property string ruta: ""
+        property string tipo: ""
+        QQC2.MenuItem { text: "Autoría en este commit (blame)…"; icon.name: "view-history"; enabled: menuArchivoCommit.tipo !== "D"; onTriggered: raiz.autoria(menuArchivoCommit.ruta, raiz.elegido) }
     }
     TextEdit { id: copia; visible: false }
 }

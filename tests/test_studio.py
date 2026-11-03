@@ -143,14 +143,15 @@ def test_main_smoke(tmp_path):
     assert not ruido, "\n".join(ruido)
 
 
-COMPONENTES = sorted((p.parent.name, p.stem) for p in QML.glob("*/*.qml") if p.stem != "Resaltado")
+COMPONENTES = sorted((p.parent.name, p.stem) for p in QML.glob("*/*.qml"))
 # lo que cada componente necesita del espacio (2026-11-02: reciben el controlador y la ventana)
 _ESP = "espacio: studio.espacio; ventana: ventana"
 PROPIEDADES = {"VistaCambios": _ESP, "VistaHistorial": _ESP, "VistaRamasEtiquetas": _ESP, "VistaConflictos": _ESP,
+               "VistaGuardados": _ESP, "DialogoGuardar": "espacio: studio.espacio", "DialogoAutoria": "espacio: studio.espacio",
                "DialogoNombre": _ESP, "CabeceraRepo": "espacio: studio.espacio; acciones: studio.acciones",
                "EditorCommit": "espacio: studio.espacio", "PanelRepositorios": "repos: studio.repositorios",
                "VistaPanorama": "repos: studio.repositorios; acciones: studio.acciones",
-               "VistaDiferencia": "diferencia: studio.espacio.diferencia", "ListaArchivos": "modelo: studio.espacio.noPreparados"}
+               "ListaArchivos": "modelo: studio.espacio.noPreparados"}
 
 
 @requiere_sistema

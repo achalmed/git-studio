@@ -21,7 +21,7 @@ Suites de esta carpeta (3); índice global en `meta/INDICE_SCRIPTS.md`. Patrón:
 **Git Studio** es una aplicación de escritorio (QML + Kirigami sobre `gui-comun` 2.x, con el Python y el Qt del
 sistema) para ver el estado de los repos de su registro de un vistazo, sincronizarlos (pull → commit → push), confirmar,
 clonar desde GitHub y generar informes; es el piloto de la arquitectura QML de la familia de studios
-(`docs/rediseno.md`). Su lógica vive aquí mismo, en dos herramientas de terminal que siguen funcionando por su cuenta:
+(`docs/historial/rediseno.md`). Su lógica vive aquí mismo, en dos herramientas de terminal que siguen funcionando por su cuenta:
 
 | carpeta | qué es | simulación |
 |---|---|---|
@@ -57,7 +57,7 @@ tests/run.sh                                           # pruebas (GUI sin pantal
 | `studio/` | Git Studio: `main.py`, `git_app/` (`aplicacion.py`, `controladores/`, `modelos/`, `services/`, `qml/`, `recursos/`), `suite.yml`, README | a mano; `reports/` ignorado |
 | `script_git_sync_respos/`, `script_git_download_respos/` | suites de terminal (patrón `main` + `config` + `lib`, `suite.yml`, README) | a mano |
 | `tests/` | pytest: modelos y controladores sobre repos temporales, cada QML y la GUI sin pantalla con `/usr/bin/python3`, cada herramienta en simulación sobre un `HOME` temporal | a mano |
-| `docs/decisiones.md` · `docs/reingenieria.md` · `docs/rediseno.md` | por qué el repo es así · la arquitectura del studio desde el 2026-11-02 (cliente de Git: grafo, diferencias, lotes previsualizados) · el diseño anterior (2026-11-01); capturas en `docs/figuras/` (las de antes, en `docs/figuras/antes/`) | a mano |
+| `docs/decisiones.md` · `docs/reingenieria.md` · `docs/historial/rediseno.md` | por qué el repo es así · la arquitectura del studio desde el 2026-11-02 (cliente de Git: grafo, diferencias, lotes previsualizados) · el diseño anterior (2026-11-01); capturas en `docs/figuras/` (las de antes, en `docs/figuras/antes/`) | a mano |
 | `requirements.txt` | los paquetes del sistema (PySide6 y Kirigami de apt) y `gui-comun` | a mano |
 
 ## Límite honesto

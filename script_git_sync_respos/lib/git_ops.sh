@@ -33,7 +33,9 @@ readonly _GIT_OPS_LOADED=1
 # =============================================================================
 git_is_repo() {
     local path="$1"
-    [[ -d "${path}/.git" ]]
+    # .git puede ser una carpeta o un archivo «gitdir: …» (un worktree o un submódulo con el gitdir fuera; 2026-11-03)
+    [[ -d "${path}/.git" ]] && return 0
+    [[ -f "${path}/.git" ]] && head -c 7 "${path}/.git" 2>/dev/null | grep -q '^gitdir:'
 }
 
 # =============================================================================
@@ -81,8 +83,9 @@ git_has_local_changes() {
         return $?
     fi
 
-    # Repo normal: diff-index es confiable
-    ! git -C "$path" diff-index --quiet HEAD -- 2>/dev/null
+    # N-06 (2026-11-03): diff-index HEAD no ve los archivos nuevos sin seguimiento, y sync.sh se saltaba el repo cuyo
+    # único cambio era uno nuevo (la GUI y status.sh sí lo contaban): status --porcelain ve todo, como git_service.py
+    [[ -n "$(git -C "$path" status --porcelain 2>/dev/null)" ]]
 }
 
 # =============================================================================

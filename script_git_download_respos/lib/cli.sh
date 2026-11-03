@@ -37,7 +37,8 @@ parse_arguments() {
             r) OPT_REPO_LIST="${OPTARG}" ;;
             x) OPT_EXCLUDE_LIST="${OPTARG}" ;;
             b) OPT_BRANCH="${OPTARG}" ;;
-            t) OPT_GH_TOKEN="${OPTARG}" ;;
+            t) OPT_GH_TOKEN="${OPTARG}"
+               log_warn "-t deja el token visible en la lista de procesos (ps) mientras corre; mejor: GITHUB_TOKEN=… $0 …" 2>/dev/null || true ;;
             F) OPT_INCLUDE_FORKS="true" ;;
             s) OPT_STRIP_GIT="true" ;;
             n) OPT_DRY_RUN="true" ;;
@@ -81,7 +82,7 @@ Otras opciones:
   -x "repo1,repo2"   Excluir estos repos al usar -m all
   -F                 Incluir forks al usar -m all (por defecto se omiten)
   -s                 Eliminar .git tras clonar (snapshot sin historial)
-  -t TOKEN           Token de GitHub (o variable GITHUB_TOKEN)
+  -t TOKEN           Token de GitHub; mejor la variable GITHUB_TOKEN (un argumento se ve en `ps`)
   -n                 Dry-run: mostrar qué se clonaría, sin clonar
   -v                 Modo detallado
   -h                 Mostrar esta ayuda

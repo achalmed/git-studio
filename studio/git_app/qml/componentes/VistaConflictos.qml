@@ -1,7 +1,8 @@
 // VistaConflictos — la resolución de conflictos (Fork, Meld): los archivos en conflicto a la izquierda; a la derecha,
-// lado a lado, la versión nuestra (la rama actual) y la suya (la que entra), y debajo cómo está ahora el archivo con sus
-// marcas. «Usar la nuestra», «usar la suya», abrir en el editor del escritorio y «marcar resuelto» (solo si no quedan
-// marcas); arriba, abortar la fusión.
+// lado a lado, la versión nuestra (la rama actual) y la suya (la que entra), y debajo el archivo con sus marcas,
+// **editable aquí mismo** (EditorTexto de gui-comun: se guarda con Ctrl+S o «Guardar», nunca solo; no pisa un cambio
+// hecho fuera). «Usar la nuestra», «usar la suya», abrir en el editor del escritorio y «marcar resuelto» (guarda antes
+// lo editado y solo si no quedan marcas); arriba, abortar la fusión o el cherry-pick.
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls as QQC2
@@ -17,7 +18,31 @@ ColumnLayout {
     property var v: ({})
     spacing: 0
 
-    function elegir(r) { raiz.ruta = r; raiz.v = r ? espacio.versiones(r) : ({}) }
+    function elegir(r) {
+        if (resultado.modificado && r !== raiz.ruta && raiz.ruta !== "") guardar()       // no se pierde lo editado al cambiar de archivo
+        raiz.ruta = r; raiz.v = r ? espacio.versiones(r) : ({})
+        if (r) Qt.callLater(resultado.cargar)
+    }
+    // guarda lo editado en el archivo del árbol (Ctrl+S); devuelve verdadero si quedó guardado
+    function guardar() {
+        if (!raiz.ruta || !resultado.modificado) return true
+        let e = resultado.guardar(false)
+        if (e === "externo") {
+            ventana.confirmar({ titulo: "El archivo cambió fuera de la ventana", operacion: "escritura", operacionTexto: "Escritura",
+                                consecuencias: "«" + raiz.ruta + "» se modificó en el disco después de abrirlo aquí. Guardar lo sustituye por lo que se ve en el editor.",
+                                textoAceptar: "Guardar igualmente", icono: "document-save" },
+                              () => { resultado.guardar(true); raiz.v = raiz.espacio.versiones(raiz.ruta) })
+            return false
+        }
+        if (e) { ventana.notificar(e, "error"); return false }
+        raiz.v = raiz.espacio.versiones(raiz.ruta)
+        return true
+    }
+    function marcar() {
+        if (!guardar()) return
+        const e = raiz.espacio.marcarResuelto(raiz.ruta)
+        if (e) raiz.ventana.notificar(e, "aviso")
+    }
     // tras releer: el elegido si sigue en conflicto; si no, el primero que quede (o nada)
     function refrescar() {
         const lista = raiz.espacio.rutasConflicto
@@ -31,11 +56,13 @@ ColumnLayout {
         Layout.margins: Kirigami.Units.smallSpacing
         visible: raiz.espacio.estado.fusion === true || raiz.espacio.conflictos.filas > 0
         type: Kirigami.MessageType.Warning
+        id: avisoConflicto
+        readonly property string que: raiz.espacio.estado.cherryPick ? "el cherry-pick" : "la fusión"
         text: raiz.espacio.conflictos.filas > 0
-              ? raiz.espacio.conflictos.filas + " archivo(s) en conflicto al fusionar «" + (raiz.espacio.estado.suya || "") + "» en «" + (raiz.espacio.estado.nuestra || raiz.espacio.estado.rama || "") + "». Resuelva cada uno y confirme."
-              : "La fusión está en curso: no quedan conflictos; confirme para terminarla."
+              ? raiz.espacio.conflictos.filas + " archivo(s) en conflicto al " + (raiz.espacio.estado.cherryPick ? "copiar " : "fusionar ") + "«" + (raiz.espacio.estado.suya || "") + "» en «" + (raiz.espacio.estado.nuestra || raiz.espacio.estado.rama || "") + "». Resuelva cada uno y confirme."
+              : (raiz.espacio.estado.cherryPick ? "El cherry-pick" : "La fusión") + " está en curso: no quedan conflictos; confirme para terminar."
         actions: [Kirigami.Action {
-            text: "Abortar la fusión…"; icon.name: "dialog-cancel"
+            text: "Abortar " + avisoConflicto.que + "…"; icon.name: "dialog-cancel"
             visible: raiz.espacio.estado.fusion === true
             onTriggered: studio.acciones.ejecutar("rama.abortar")
         }]
@@ -74,10 +101,10 @@ ColumnLayout {
                     QQC2.Label { text: raiz.ruta; font.bold: true; elide: Text.ElideMiddle; Layout.fillWidth: true }
                     QQC2.ToolButton { text: "Usar la nuestra"; icon.name: "go-previous"; display: QQC2.AbstractButton.TextBesideIcon; onClicked: raiz.espacio.usarVersion(raiz.ruta, "ours") }
                     QQC2.ToolButton { text: "Usar la suya"; icon.name: "go-next"; display: QQC2.AbstractButton.TextBesideIcon; onClicked: raiz.espacio.usarVersion(raiz.ruta, "theirs") }
-                    QQC2.ToolButton { text: "Abrir en el editor"; icon.name: "document-edit"; display: QQC2.AbstractButton.TextBesideIcon; onClicked: raiz.ventana.escritorio.abrirConAplicacion(raiz.espacio.rutaAbsoluta(raiz.ruta)) }
+                    QQC2.ToolButton { text: "Abrir fuera"; icon.name: "document-open"; display: QQC2.AbstractButton.TextBesideIcon; onClicked: raiz.ventana.escritorio.abrirConAplicacion(raiz.espacio.rutaAbsoluta(raiz.ruta)); QQC2.ToolTip.text: "En el editor del escritorio"; QQC2.ToolTip.visible: hovered }
                     QQC2.ToolButton {
                         text: "Marcar resuelto"; icon.name: "dialog-ok-apply"; display: QQC2.AbstractButton.TextBesideIcon
-                        onClicked: { const e = raiz.espacio.marcarResuelto(raiz.ruta); if (e) raiz.ventana.notificar(e, "aviso") }
+                        onClicked: raiz.marcar()
                     }
                 }
             }
@@ -101,10 +128,31 @@ ColumnLayout {
                     }
                 }
                 ColumnLayout {
-                    QQC2.SplitView.preferredHeight: Kirigami.Units.gridUnit * 9
+                    QQC2.SplitView.preferredHeight: Kirigami.Units.gridUnit * 14
                     spacing: 0
-                    Kirigami.ListSectionHeader { Layout.fillWidth: true; text: "Ahora en el árbol de trabajo" + (raiz.v.marcas ? " (con marcas de conflicto)" : "") }
-                    VistaTexto { Layout.fillWidth: true; Layout.fillHeight: true; texto: raiz.v.resultado || ""; definicion: "Diff"; nombreAccesible: "El archivo con sus marcas" }
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Kirigami.ListSectionHeader {
+                            Layout.fillWidth: true
+                            text: "El resultado, editable" + (raiz.v.marcas ? " (quedan marcas de conflicto)" : " (sin marcas)") + (resultado.modificado ? " · sin guardar" : "")
+                        }
+                        QQC2.ToolButton {
+                            text: "Guardar"; icon.name: "document-save"; display: QQC2.AbstractButton.TextBesideIcon
+                            enabled: resultado.modificado
+                            onClicked: raiz.guardar()
+                            QQC2.ToolTip.text: "Guardar lo editado en el archivo (Ctrl+S)"; QQC2.ToolTip.visible: hovered
+                        }
+                        QQC2.ToolButton { text: "Releer del disco"; icon.name: "view-refresh"; display: QQC2.AbstractButton.IconOnly; Accessible.name: text; onClicked: { resultado.recargarDesdeDisco(); raiz.v = raiz.espacio.versiones(raiz.ruta) } }
+                    }
+                    EditorTexto {
+                        id: resultado
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        controlador: raiz.espacio.editorConflictos
+                        ruta: raiz.v.rutaAbsoluta || ""
+                        definicion: raiz.ruta ? raiz.espacio.editorConflictos.definicionDe(raiz.ruta) : ""
+                        Accessible.name: "El resultado de " + raiz.ruta + ", editable"
+                    }
                 }
             }
         }

@@ -1,6 +1,6 @@
 ---
 tipo: doc
-estado: borrador
+estado: hecho
 forma: explicacion
 titulo: "Rediseño de Git Studio como espacio de trabajo profesional: auditoría del prototipo, referencias, arquitectura de información, distribución de la ventana, prototipo de alta fidelidad, componentes y justificación"
 creado: 2026-11-01
@@ -17,7 +17,7 @@ el prototipo vive fuera del repo y el código de `studio/` no ha cambiado. Siete
 marco técnico (Qt Quick + Kirigami, binding del sistema, `gui-comun` 2.0) es el de
 `~/Documents/gui-comun/docs/arquitectura-qml-kirigami.md`; este documento es el diseño del piloto sobre ese marco.
 
-![Rediseño en Lliphi Oscuro](figuras/rediseno-oscuro.png)
+![Rediseño en Lliphi Oscuro](../figuras/rediseno-oscuro.png)
 
 ## 1. Auditoría crítica del prototipo anterior
 
@@ -167,9 +167,9 @@ estilo `org.kde.desktop`; el estilo Breeze QML de Plasma 6.6 entra por él). Dat
 
 | | |
 |---|---|
-| ![Lliphi Oscuro](figuras/rediseno-oscuro.png) | ![Lliphi Claro](figuras/rediseno-claro.png) |
+| ![Lliphi Oscuro](../figuras/rediseno-oscuro.png) | ![Lliphi Claro](../figuras/rediseno-claro.png) |
 
-![Paleta de órdenes (Ctrl+Alt+I) filtrando «sinc»](figuras/rediseno-paleta.png)
+![Paleta de órdenes (Ctrl+Alt+I) filtrando «sinc»](../figuras/rediseno-paleta.png)
 
 Qué es real en el prototipo: la estructura entera (menú, barra, tres paneles, consola, barra de estado, paleta), los
 modelos en Python (`QAbstractTableModel` de repos con roles semánticos, listas de cambios, historial y órdenes), el

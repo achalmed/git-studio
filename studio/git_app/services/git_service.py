@@ -46,9 +46,19 @@ def git_available() -> bool:
 # ------------------------------------------------------------------ estado
 
 def is_repo(path: str) -> bool:
-    """Port de git_is_repo()."""
+    """Port de git_is_repo(). `.git` puede ser una carpeta o un archivo (`gitdir: …`: un worktree o un submódulo con
+    el gitdir fuera; pendientes 2026-11-03: antes se rechazaban)."""
     import os
-    return os.path.isdir(os.path.join(path, ".git"))
+    marca = os.path.join(path, ".git")
+    if os.path.isdir(marca):
+        return True
+    if os.path.isfile(marca):
+        try:
+            with open(marca, encoding="utf-8", errors="replace") as f:
+                return f.read(200).startswith("gitdir:")
+        except OSError:
+            return False
+    return False
 
 
 def current_branch(path: str) -> str:
@@ -529,11 +539,116 @@ def merge(path: str, rama: str) -> GitResult:
 
 
 def merge_in_progress(path: str) -> bool:
-    return _run(path, "rev-parse", "--verify", "--quiet", "MERGE_HEAD").ok
+    """Una fusión o un cherry-pick a medias (los dos dejan conflictos que se resuelven igual)."""
+    return _run(path, "rev-parse", "--verify", "--quiet", "MERGE_HEAD").ok or cherry_pick_in_progress(path)
 
 
 def merge_abort(path: str) -> GitResult:
+    """Aborta lo que esté a medias: el cherry-pick (`cherry-pick --abort`) o la fusión (`merge --abort`)."""
+    if cherry_pick_in_progress(path):
+        return _resultado(*_salida(path, "cherry-pick", "--abort"))
     return _resultado(*_salida(path, "merge", "--abort"))
+
+
+# --------------------------------------------- pendientes 2026-11-03: guardados (stash), cherry-pick y autoría (blame)
+
+def stash_list(path: str) -> list[dict]:
+    """Los cambios guardados: ref (`stash@{n}`), mensaje, rama en que se guardaron, fecha relativa y hash."""
+    ok, out, _ = _salida(path, "stash", "list", "--format=%gd%x1f%gs%x1f%ct%x1f%H")
+    guardados: list[dict] = []
+    if not ok:
+        return guardados
+    for linea in out.splitlines():
+        p = linea.split("\x1f")
+        if len(p) != 4:
+            continue
+        ref, asunto, marca, hash_ = p
+        rama = ""
+        if asunto.startswith(("WIP on ", "On ")):
+            cabeza, _, resto = asunto.partition(": ")
+            rama = cabeza.split(" ", 2)[-1]
+            asunto = resto if asunto.startswith("On ") else f"(sin mensaje) {resto}"
+        guardados.append({"ref": ref, "mensaje": asunto, "rama": rama, "hace": relativo(marca), "hash": hash_})
+    return guardados
+
+
+def stash_push(path: str, mensaje: str = "", incluir_nuevos: bool = False) -> GitResult:
+    """Guarda los cambios del árbol y del índice y deja el árbol limpio; con `incluir_nuevos`, también los archivos sin
+    seguimiento (`-u`)."""
+    args = ["stash", "push"] + (["--include-untracked"] if incluir_nuevos else []) + (["-m", mensaje] if mensaje else [])
+    return _resultado(*_salida(path, *args))
+
+
+def stash_apply(path: str, ref: str, quitar: bool = False) -> GitResult:
+    """Aplica un guardado al árbol; con `quitar`, además lo borra de la lista (`pop`, solo si se aplicó sin conflicto)."""
+    orden = "pop" if quitar else "apply"
+    ok, out, err = _salida(path, "stash", orden, "--index", ref)
+    if not ok and "without --index" in (out + err):      # lo preparado no se puede reponer tal cual: solo el árbol
+        ok, out, err = _salida(path, "stash", orden, ref)
+    return _resultado(ok, out, err)
+
+
+def stash_drop(path: str, ref: str) -> GitResult:
+    return _resultado(*_salida(path, "stash", "drop", ref))
+
+
+def stash_files(path: str, ref: str) -> list[dict]:
+    """Los archivos de un guardado, contra el commit en que se guardó (los sin seguimiento, si los hay, aparte)."""
+    archivos = commit_files(path, ref, otra=f"{ref}^1")
+    ok, out, _ = _salida(path, "rev-parse", "--verify", "--quiet", f"{ref}^3")
+    if ok and out.strip():
+        conocidas = {a["ruta"] for a in archivos}
+        archivos += [{**a, "tipo": "?"} for a in commit_files(path, f"{ref}^3") if a["ruta"] not in conocidas]
+    return archivos
+
+
+def stash_file_diff(path: str, ref: str, ruta: str) -> str:
+    texto = commit_file_diff(path, ref, ruta, otra=f"{ref}^1")
+    if not texto.strip():                          # un archivo sin seguimiento guardado con -u
+        texto = commit_file_diff(path, f"{ref}^3", ruta)
+    return texto
+
+
+def cherry_pick_in_progress(path: str) -> bool:
+    return _run(path, "rev-parse", "--verify", "--quiet", "CHERRY_PICK_HEAD").ok
+
+
+def cherry_pick(path: str, ref: str) -> GitResult:
+    """Copia un commit sobre la rama actual (`-x` deja en el mensaje de qué commit viene). Si choca, quedan conflictos
+    que se resuelven en Conflictos y se termina con un commit (o se aborta)."""
+    return _resultado(*_salida(path, "cherry-pick", "-x", ref, timeout=300))
+
+
+def blame(path: str, ruta: str, ref: str = "") -> list[dict]:
+    """La autoría de cada línea de un archivo (`blame --line-porcelain`): número, texto, commit, autor, fecha y
+    resumen del commit que la escribió por última vez. Sin `ref`, el árbol de trabajo (lo no confirmado sale como
+    «sin confirmar»)."""
+    args = ["blame", "--line-porcelain"] + ([ref] if ref else []) + ["--", ruta]
+    ok, out, _ = _salida(path, *args, timeout=120)
+    lineas: list[dict] = []
+    if not ok:
+        return lineas
+    actual: dict = {}
+    for linea in out.split("\n"):
+        if not actual:
+            partes = linea.split(" ")
+            if len(partes) >= 3 and len(partes[0]) >= 40:
+                actual = {"hash": partes[0], "numero": int(partes[2])}
+            continue
+        if linea.startswith("\t"):
+            sin = set(actual["hash"]) == {"0"}
+            lineas.append({"numero": actual["numero"], "texto": linea[1:], "hash": "" if sin else actual["hash"],
+                           "corto": "" if sin else actual["hash"][:8], "autor": "sin confirmar" if sin else actual.get("autor", ""),
+                           "hace": "" if sin else relativo(actual.get("marca", "0")),
+                           "resumen": "cambio aún no confirmado" if sin else actual.get("resumen", "")})
+            actual = {}
+        elif linea.startswith("author "):
+            actual["autor"] = linea[7:]
+        elif linea.startswith("author-time "):
+            actual["marca"] = linea[12:]
+        elif linea.startswith("summary "):
+            actual["resumen"] = linea[8:]
+    return lineas
 
 
 def create_tag(path: str, nombre: str, ref: str = "", mensaje: str = "") -> GitResult:
@@ -565,5 +680,9 @@ def resolve_with(path: str, ruta: str, lado: str) -> GitResult:
 def merge_heads(path: str) -> dict:
     """Qué se está fusionando: la rama actual y lo que entra (MERGE_HEAD), para nombrar «nuestra» y «suya»."""
     nuestra = current_branch(path) or "HEAD"
+    if cherry_pick_in_progress(path):
+        ok, out, _ = _salida(path, "log", "-1", "--format=%h %s", "CHERRY_PICK_HEAD")
+        return {"nuestra": nuestra, "suya": f"el commit {out.strip()}" if ok and out.strip() else "el commit copiado",
+                "tipo": "cherry-pick"}
     ok, out, _ = _salida(path, "name-rev", "--name-only", "MERGE_HEAD")
     return {"nuestra": nuestra, "suya": out.strip() if ok and out.strip() else "la otra rama"}

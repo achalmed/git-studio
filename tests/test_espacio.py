@@ -55,7 +55,7 @@ LINEAS = "".join(f"linea {i}\n" for i in range(1, 31))
 
 # ---------------------------------------------------------------- servicios puros
 def test_diferencia_lado_a_lado_y_parche_de_un_trozo():
-    from git_app.services import diferencias
+    from gui_comun import diferencias                    # 2026-11-03: la de gui-comun 3.1 (era una copia en services/)
     texto = ("diff --git a/x b/x\nindex 1..2 100644\n--- a/x\n+++ b/x\n@@ -1,3 +1,3 @@ titulo\n uno\n-dos\n+DOS\n tres\n"
              "@@ -10,2 +10,3 @@\n diez\n+nueva\n once\n\\ No newline at end of file\n")
     d = diferencias.analizar(texto)
@@ -344,3 +344,166 @@ def test_traer_y_lotes_con_previsualizacion(app, espacio, tmp_path):
     repos.fijarSeleccion([repos.filaVisibleDe("tesis")])
     repos.alternarHabilitado()
     assert ops.plan("obtener", False, False, [])[0]["incluido"] is False
+
+
+# --------------------------------------------------------- pendientes 2026-11-03: lo que quedó fuera de la jornada
+@requiere_binding
+def test_preparar_quitar_y_descartar_lineas_sueltas(app, espacio):
+    """Dentro de un trozo con dos cambios se prepara uno solo (y se quita), y se descarta otro sin tocar el resto."""
+    esp, ruta, tareas = espacio["esp"], espacio["ruta"], espacio["tareas"]
+    (ruta / "a.txt").write_text(LINEAS.replace("linea 2\n", "LINEA 2\n").replace("linea 4\n", "LINEA 4\n"), encoding="utf-8")
+    _releer(app, espacio)
+    esp.verArchivo("a.txt", False)
+    filas = esp.diferencia.filas.todas()
+    assert esp.diferencia.trozos == 1                                          # un solo trozo con los dos cambios
+    fila_4 = next(i for i, f in enumerate(filas) if f["der"] == "LINEA 4")
+    assert esp.prepararLineas([fila_4])
+    _esperar(app, tareas)
+    assert git(ruta, "show", ":a.txt") == LINEAS.replace("linea 4\n", "LINEA 4\n")       # solo esa línea, al índice
+    # quitarla del índice desde la diferencia de lo preparado
+    esp.verArchivo("a.txt", True)
+    fila = next(i for i, f in enumerate(esp.diferencia.filas.todas()) if f["der"] == "LINEA 4")
+    assert esp.quitarLineas([fila])
+    _esperar(app, tareas)
+    assert git(ruta, "diff", "--cached") == ""
+    # descartar una línea del árbol: la otra sigue cambiada
+    esp.verArchivo("a.txt", False)
+    fila_2 = next(i for i, f in enumerate(esp.diferencia.filas.todas()) if f["der"] == "LINEA 2")
+    assert esp.descartarLineas([fila_2])
+    _esperar(app, tareas)
+    assert (ruta / "a.txt").read_text(encoding="utf-8") == LINEAS.replace("linea 4\n", "LINEA 4\n")
+    assert not esp.prepararLineas([])                                          # sin filas: nada
+    fila_contexto = next(i for i, f in enumerate(esp.diferencia.filas.todas()) if f["tipo"] == "igual")
+    assert not esp.prepararLineas([fila_contexto])                             # una fila sin cambio: aviso, nada
+
+
+@requiere_binding
+def test_guardar_aplicar_y_borrar_guardados(app, espacio):
+    esp, ruta, tareas = espacio["esp"], espacio["ruta"], espacio["tareas"]
+    (ruta / "a.txt").write_text(LINEAS + "nueva\n", encoding="utf-8")
+    (ruta / "suelto.md").write_text("sin seguimiento\n", encoding="utf-8")
+    _releer(app, espacio)
+    verificadas = []
+    tareas.verificada.connect(lambda nombre, ok, detalle: verificadas.append((nombre, ok)))
+    esp.guardarCambios("antes de cambiar de rama", True)
+    _esperar(app, tareas)
+    _releer(app, espacio)
+    assert verificadas[-1] == ("Guardar los cambios", True)
+    assert esp.guardados.filas == 1 and esp.noPreparados.filas == 0 and not (ruta / "suelto.md").exists()
+    g = esp.guardados.fila(0)
+    assert g["ref"] == "stash@{0}" and g["mensaje"] == "antes de cambiar de rama" and g["rama"] == "main"
+    esp.elegirGuardado("stash@{0}")
+    assert sorted(a["ruta"] for a in esp.archivosGuardado.todas()) == ["a.txt", "suelto.md"]
+    assert esp.diferenciaGuardado.ruta in ("a.txt", "suelto.md") and esp.diferenciaGuardado.anadidas >= 1
+    esp.verArchivoGuardado("suelto.md")
+    assert esp.diferenciaGuardado.anadidas == 1                                # el sin seguimiento, también
+    # aplicar sin quitar: los cambios vuelven y el guardado sigue
+    esp.aplicarGuardado("stash@{0}", False)
+    _esperar(app, tareas)
+    _releer(app, espacio)
+    assert (ruta / "a.txt").read_text(encoding="utf-8").endswith("nueva\n") and (ruta / "suelto.md").exists()
+    assert esp.guardados.filas == 1
+    # borrar: un guardado menos (verificado)
+    esp.borrarGuardado("stash@{0}")
+    _esperar(app, tareas)
+    _releer(app, espacio)
+    assert esp.guardados.filas == 0 and verificadas[-1] == ("Borrar el guardado", True) and esp.guardado == ""
+    # aplicar y quitar (pop) en otro guardado, con lo preparado repuesto
+    git(ruta, "add", "a.txt")
+    esp.guardarCambios("", False)
+    _esperar(app, tareas)
+    _releer(app, espacio)
+    assert esp.guardados.filas == 1 and (ruta / "suelto.md").exists()          # sin -u, lo sin seguimiento se queda
+    esp.aplicarGuardado("stash@{0}", True)
+    _esperar(app, tareas)
+    _releer(app, espacio)
+    assert esp.guardados.filas == 0 and "a.txt" in [a["ruta"] for a in esp.preparados.todas()]
+
+
+@requiere_binding
+def test_cherry_pick_limpio_con_conflicto_y_abortado(app, espacio):
+    esp, ruta, tareas = espacio["esp"], espacio["ruta"], espacio["tareas"]
+    git(ruta, "switch", "-q", "-c", "otra")
+    (ruta / "b.txt").write_text("de la otra\n", encoding="utf-8")
+    git(ruta, "add", "b.txt")
+    git(ruta, "commit", "-q", "-m", "añade b")
+    limpio = git(ruta, "rev-parse", "HEAD").strip()
+    (ruta / "a.txt").write_text("choca\n", encoding="utf-8")
+    git(ruta, "commit", "-q", "-am", "choca con main")
+    choca = git(ruta, "rev-parse", "HEAD").strip()
+    git(ruta, "switch", "-q", "main")
+    (ruta / "a.txt").write_text("de main\n", encoding="utf-8")
+    git(ruta, "commit", "-q", "-am", "main cambia a")
+    _releer(app, espacio)
+    esp.cherryPick(limpio)
+    _esperar(app, tareas)
+    assert (ruta / "b.txt").read_text(encoding="utf-8") == "de la otra\n"
+    assert f"(cherry picked from commit {limpio})" in git(ruta, "log", "-1", "--format=%B")
+    esp.cherryPick(choca)
+    _esperar(app, tareas)
+    _releer(app, espacio)
+    assert esp.estado["fusion"] and esp.estado["cherryPick"] and esp.rutasConflicto == ["a.txt"]
+    assert "choca con main" in esp.estado["suya"]
+    esp.abortarFusion()
+    _esperar(app, tareas)
+    _releer(app, espacio)
+    assert not esp.estado["fusion"] and (ruta / "a.txt").read_text(encoding="utf-8") == "de main\n"
+
+
+@requiere_binding
+def test_autoria_de_un_archivo(app, espacio):
+    esp, ruta = espacio["esp"], espacio["ruta"]
+    (ruta / "a.txt").write_text(LINEAS.replace("linea 3\n", "LINEA 3\n"), encoding="utf-8")
+    git(ruta, "commit", "-q", "-am", "cambia la 3")
+    (ruta / "a.txt").write_text(LINEAS.replace("linea 3\n", "LINEA 3\n").replace("linea 5\n", "sin confirmar\n"), encoding="utf-8")
+    _releer(app, espacio)
+    esp.verAutoria("a.txt", "")
+    filas = esp.autoria.todas()
+    assert len(filas) == 30 and esp.autoriaRuta == "a.txt"
+    assert filas[2]["texto"] == "LINEA 3" and filas[2]["resumen"] == "cambia la 3" and filas[2]["autor"] == "prueba"
+    assert filas[0]["resumen"] == "inicio" and filas[0]["hash"] != filas[2]["hash"]
+    assert filas[4]["autor"] == "sin confirmar" and filas[4]["hash"] == ""
+    primero = git(ruta, "rev-list", "--max-parents=0", "HEAD").strip()
+    esp.verAutoria("a.txt", primero)                                          # en un commit: la versión de entonces
+    assert esp.autoria.fila(2)["texto"] == "linea 3"
+
+
+@requiere_binding
+def test_editar_el_resultado_de_un_conflicto_y_marcarlo(app, espacio):
+    """El resultado se escribe con el editor común (ControladorEditor) y se marca resuelto solo sin marcas."""
+    esp, ruta, tareas = espacio["esp"], espacio["ruta"], espacio["tareas"]
+    git(ruta, "switch", "-q", "-c", "otra")
+    (ruta / "a.txt").write_text("de la otra\n", encoding="utf-8")
+    git(ruta, "commit", "-q", "-am", "otra")
+    git(ruta, "switch", "-q", "main")
+    (ruta / "a.txt").write_text("de main\n", encoding="utf-8")
+    git(ruta, "commit", "-q", "-am", "main")
+    git(ruta, "merge", "otra", ok=False)
+    _releer(app, espacio)
+    v = esp.versiones("a.txt")
+    assert v["rutaAbsoluta"] == str(ruta / "a.txt")
+    ed = esp.editorConflictos
+    texto = ed.leer(v["rutaAbsoluta"])
+    assert "<<<<<<<" in texto
+    assert ed.guardar(v["rutaAbsoluta"], "de main\nde la otra\n", False) == ""
+    assert esp.marcarResuelto("a.txt") == ""
+    _esperar(app, tareas)
+    assert esp.conflictos.filas == 0 and git(ruta, "show", ":a.txt") == "de main\nde la otra\n"
+    ed.soltar()
+
+
+def test_un_worktree_es_un_repositorio(tmp_path):
+    """`.git` como archivo (`gitdir: …`, un worktree o un submódulo) ya no se rechaza; un archivo cualquiera, sí."""
+    from git_app.services import git_service
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    git(repo, "init", "-q", "-b", "main")
+    (repo / "x").write_text("x\n", encoding="utf-8")
+    git(repo, "add", "x")
+    git(repo, "commit", "-q", "-m", "x")
+    git(repo, "worktree", "add", "-q", str(tmp_path / "arbol"), "-b", "otra")
+    assert git_service.is_repo(str(repo)) and git_service.is_repo(str(tmp_path / "arbol"))
+    falso = tmp_path / "falso"
+    falso.mkdir()
+    (falso / ".git").write_text("no soy un gitdir\n", encoding="utf-8")
+    assert not git_service.is_repo(str(falso)) and not git_service.is_repo(str(tmp_path / "nada"))

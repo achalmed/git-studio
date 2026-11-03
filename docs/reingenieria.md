@@ -152,6 +152,29 @@ como un cliente de Git aunque se le quite el nombre (el criterio del autor). Las
 
 ## 5. Lo que queda fuera
 
-- Rebase interactivo, stash, cherry-pick y blame: fuera de esta jornada (anotados en `estado.md`).
-- Preparar líneas sueltas (dentro de un trozo): se prepara el trozo entero.
-- La edición del resultado de un conflicto dentro de la ventana: se abre el archivo en el editor del escritorio.
+- Rebase interactivo: fuera (una decisión de interfaz propia: reordenar, unir y editar commits con su plan; anotado en
+  `estado.md`).
+- (Hecho el 2026-11-03, §6: stash, cherry-pick, blame, preparar líneas sueltas y editar el resultado de un conflicto.)
+
+## 6. Lo que se añadió el 2026-11-03 (pendientes de la reingeniería)
+
+Sobre `gui-comun` 3.1–4.0, que subió a la base la diferencia lado a lado (`VistaComparacion` + `gui_comun.diferencias`,
+de este studio) y el editor (`EditorTexto` + `ControladorEditor`, de LaTeX): la copia propia de la diferencia
+(`services/diferencias.py`, `VistaDiferencia.qml`) y el `Resaltado.qml` que nadie usaba se retiraron.
+
+- **Líneas sueltas**: la diferencia elige líneas cambiadas (clic, Ctrl, Mayús) y `diferencias.parche_de_lineas` arma el
+  parche de solo esas (lo no elegido queda como contexto); se aplica con `git apply --recount` al índice (preparar), al
+  índice al revés (quitar) o al árbol al revés (descartar, confirmado). Un archivo nuevo se sigue preparando entero.
+- **Guardados (stash)**: pestaña propia; guardar es una escritura que verifica que hay un guardado más y que el árbol
+  quedó limpio; aplicar repone lo preparado (`--index`) y, si no puede, solo el árbol; borrar es una eliminación
+  confirmada y verificada. Los archivos sin seguimiento guardados con `-u` se ven en la lista (están en `stash^3`).
+- **Cherry-pick** (`-x`) desde el historial, confirmado; si choca, la pestaña Conflictos lo trata como una fusión
+  («copiar el commit …») y «Abortar» hace `cherry-pick --abort`.
+- **Autoría** (`blame --line-porcelain`) en un diálogo: el commit, el autor y la fecha de cada línea, agrupados; un
+  clic lleva al commit. En el árbol o en un commit del historial.
+- **Conflictos**: el resultado se edita en la ventana con el `EditorTexto` común (guardar solo con Ctrl+S o el botón;
+  «marcar resuelto» guarda antes y exige que no queden marcas).
+- **Defectos de las herramientas de terminal** (con el servicio, en el mismo commit): un comentario en la misma línea
+  del registro (N-03), `sync.sh` ciego a los archivos nuevos (N-06), el token de GitHub en los argumentos de `curl`
+  (N-07: ahora por su entrada estándar), el consejo de un `--init-config` que no existe (N-13) y `.git` como archivo
+  (worktrees y submódulos).

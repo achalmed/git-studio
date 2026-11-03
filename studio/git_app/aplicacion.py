@@ -107,6 +107,7 @@ def construir(app: Aplicacion) -> dict:
     acciones.registrar("ver.historial", "&Historial", "view-history", "Ctrl+2", "Ver", al_disparar=pedir("pestana_historial"))
     acciones.registrar("ver.ramas", "&Ramas y etiquetas", "vcs-branch", "Ctrl+3", "Ver", al_disparar=pedir("pestana_ramas"))
     acciones.registrar("ver.conflictos", "C&onflictos", "vcs-conflicting", "Ctrl+4", "Ver", al_disparar=pedir("pestana_conflictos"))
+    acciones.registrar("ver.guardados", "&Guardados (stash)", "document-save", "Ctrl+5", "Ver", al_disparar=pedir("pestana_guardados"))
     acciones.registrar("ver.panorama", "&Panorama de todos", "view-list-details", "Ctrl+0", "Ver", al_disparar=pedir("panorama"),
                        descripcion="Todos los repositorios en una tabla, para operar por lotes")
     acciones.registrar("ver.informes", "&Informes", "view-list-text", None, "Ver", marcable=True, al_disparar=lambda marcada: pedir("informes")())
@@ -133,6 +134,13 @@ def construir(app: Aplicacion) -> dict:
                        al_disparar=pedir("confirmar"), operacion="escritura", descripcion="Confirma lo preparado con el mensaje escrito")
     acciones.registrar("repo.preparar_todo", "&Preparar todo", "list-add", None, "Repositorio", al_disparar=espacio.prepararTodo, operacion="escritura")
     acciones.registrar("repo.quitar_todo", "&Quitar todo del índice", "list-remove", None, "Repositorio", al_disparar=espacio.quitarTodo, operacion="escritura")
+    acciones.registrar("repo.guardar", "&Guardar los cambios (stash)…", "document-save", None, "Repositorio", al_disparar=pedir("guardar_cambios"),
+                       operacion="escritura", descripcion="Aparta lo no confirmado (git stash) y deja el árbol limpio; se aplica después desde Guardados")
+    acciones.registrar("repo.autoria", "A&utoría del archivo (blame)…", "view-history", "Ctrl+Alt+B", "Repositorio", al_disparar=pedir("autoria"),
+                       operacion="lectura", descripcion="Quién escribió cada línea del archivo elegido en Cambios, y en qué commit")
+    acciones.registrar("conflicto.guardar", "Guardar el &resultado del conflicto", "document-save", StandardKey.Save, "Repositorio",
+                       habilitada=False, al_disparar=pedir("guardar_conflicto"), operacion="escritura",
+                       descripcion="Escribe en el archivo lo editado en la pestaña Conflictos")
     acciones.registrar("repo.remotos", "Administrar remo&tos…", "network-server", None, "Repositorio", al_disparar=pedir("remotos"))
     acciones.registrar("repo.configurar", "Configurar en el re&gistro…", "configure", None, "Repositorio", al_disparar=pedir("configurar"))
     acciones.registrar("repo.habilitar", "Activar o &desactivar", "dialog-ok-apply", None, "Repositorio", al_disparar=repos.alternarHabilitado,
@@ -144,10 +152,13 @@ def construir(app: Aplicacion) -> dict:
     acciones.registrar("rama.nueva", "&Nueva rama…", "vcs-branch", "Ctrl+Shift+B", "Rama", al_disparar=pedir("rama_nueva"), operacion="escritura")
     acciones.registrar("rama.etiqueta", "Nueva &etiqueta…", "tag", None, "Rama", al_disparar=pedir("etiqueta_nueva"), operacion="escritura")
     acciones.registrar("rama.cambiar", "&Cambiar de rama…", "vcs-branch", None, "Rama", al_disparar=pedir("pestana_ramas"))
-    acciones.registrar("rama.abortar", "&Abortar la fusión…", "dialog-cancel", None, "Rama", habilitada=False, al_disparar=espacio.abortarFusion,
+    acciones.registrar("rama.abortar", "&Abortar la fusión o el cherry-pick…", "dialog-cancel", None, "Rama", habilitada=False, al_disparar=espacio.abortarFusion,
                        operacion="escritura", confirmar=True,
-                       consecuencias="Se deshace la fusión en curso: el árbol y el índice vuelven a como estaban antes de fusionar y "
-                                     "lo resuelto hasta ahora se pierde (git merge --abort).")
+                       consecuencias=lambda: ("Se deshace el cherry-pick en curso: el árbol y el índice vuelven a como estaban antes de copiar el "
+                                              "commit y lo resuelto hasta ahora se pierde (git cherry-pick --abort)."
+                                              if espacio.estado.get("cherryPick") else
+                                              "Se deshace la fusión en curso: el árbol y el índice vuelven a como estaban antes de fusionar y "
+                                              "lo resuelto hasta ahora se pierde (git merge --abort)."))
     # --- Herramientas
     acciones.registrar("herr.informe", "&Informe de sincronización…", "view-list-details", None, "Herramientas", al_disparar=pedir("informes"),
                        descripcion="Genera un informe de estado (Markdown o CSV) y revisa los anteriores", operacion="escritura")
@@ -163,12 +174,12 @@ def construir(app: Aplicacion) -> dict:
     acciones.definir_menus([
         ("&Archivo", ["archivo.anadir", "archivo.clonar", "|", "archivo.dolphin", "archivo.terminal", "|", "app.salir"]),
         ("&Editar", ["editar.filtrar", "|", "editar.todo", "editar.invertir"]),
-        ("&Ver", ["ver.cambios", "ver.historial", "ver.ramas", "ver.conflictos", "|", "ver.panorama", "ver.informes", "|",
+        ("&Ver", ["ver.cambios", "ver.historial", "ver.ramas", "ver.conflictos", "ver.guardados", "|", "ver.panorama", "ver.informes", "|",
                   "ver.repositorios", "ver.salida",
                   ("C&olumnas del panorama", ["ver.col.rama", "ver.col.cambios", "ver.col.ultimo", "ver.col.actividad", "ver.col.ruta", "ver.col.remoto"]),
                   "|", "ventana.pantalla_completa"]),
         ("&Repositorio", ["repo.analizar", "repo.traer", "repo.obtener", "repo.enviar", "repo.sincronizar", "|", "repo.confirmar",
-                          "repo.preparar_todo", "repo.quitar_todo", "|", "repo.remotos", "|", "repo.configurar", "repo.habilitar", "repo.quitar"]),
+                          "repo.preparar_todo", "repo.quitar_todo", "repo.guardar", "|", "repo.autoria", "conflicto.guardar", "|", "repo.remotos", "|", "repo.configurar", "repo.habilitar", "repo.quitar"]),
         ("Ra&ma", ["rama.cambiar", "rama.nueva", "rama.etiqueta", "|", "rama.abortar"]),
         ("&Herramientas", ["ventana.paleta", "|", "herr.informe", "herr.estadisticas", "|", "herr.sync_cli", "herr.directorio_base"]),
         ("A&justes", ["app.ajustes"]),
@@ -183,12 +194,17 @@ def construir(app: Aplicacion) -> dict:
         acciones.habilitar("repo.confirmar", hay and espacio.cuantosCambios > 0 and espacio.conflictos.filas == 0)
         acciones.habilitar("rama.abortar", hay and bool(espacio.estado.get("fusion")))
         for n in ("archivo.dolphin", "archivo.terminal", "repo.traer", "repo.preparar_todo", "repo.quitar_todo", "repo.remotos",
-                  "rama.nueva", "rama.etiqueta", "rama.cambiar", "ver.cambios", "ver.historial", "ver.ramas"):
+                  "rama.nueva", "rama.etiqueta", "rama.cambiar", "ver.cambios", "ver.historial", "ver.ramas", "ver.guardados"):
             acciones.habilitar(n, hay)
+        acciones.habilitar("repo.guardar", hay and espacio.cuantosCambios > 0 and espacio.conflictos.filas == 0)
+        acciones.habilitar("repo.autoria", hay and bool(espacio.diferencia.ruta) and not espacio.diferencia.nuevo)
+        acciones.habilitar("conflicto.guardar", hay and espacio.conflictos.filas > 0)
         acciones.habilitar("ver.conflictos", hay and (espacio.conflictos.filas > 0 or bool(espacio.estado.get("fusion"))))
         for n in ("repo.configurar", "repo.habilitar", "repo.quitar"):
             acciones.habilitar(n, bool(repos.actual) or bool(repos.seleccion))
     espacio.cambiado.connect(_estado_cambiado)
+    espacio.diferencia.cambiada.connect(_estado_cambiado)
+    app.app.aboutToQuit.connect(espacio.editor_conflictos.soltar)      # el vigía de inotify, dentro del bucle
     repos.actualCambiado.connect(_estado_cambiado)
     repos.seleccionCambiada.connect(_estado_cambiado)
     _estado_cambiado()

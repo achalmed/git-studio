@@ -21,18 +21,19 @@ readonly _CONFIG_LOADED=1
 # No es un parser YAML genérico: solo maneja los campos documentados.
 # =============================================================================
 
+# N-03 (2026-11-03): un comentario en la misma línea (« # …», con espacio antes) no es parte del valor; un valor entre
+# comillas se toma entero (puede llevar #). Lo mismo hace studio/git_app/services/config_service.py.
+
 # Imprime el valor de base_directory
 _config_parse_base_dir() {
     grep -E '^base_directory:' "$1" \
-        | sed -E 's/^base_directory:[[:space:]]*//' \
-        | sed -E 's/[[:space:]]*$//'
+        | sed -E 's/^base_directory:[[:space:]]*//; s/[[:space:]]+#.*$//; s/[[:space:]]*$//'
 }
 
 # Imprime el valor de default_commit_message
 _config_parse_default_msg() {
     grep -E '^default_commit_message:' "$1" \
-        | sed -E 's/^default_commit_message:[[:space:]]*"?//' \
-        | sed -E 's/"?[[:space:]]*$//'
+        | sed -E 's/^default_commit_message:[[:space:]]*//; s/^"([^"]*)".*$/\1/; t; s/[[:space:]]+#.*$//; s/[[:space:]]*$//'
 }
 
 # Imprime una línea "name|branch|enabled" por repositorio
@@ -42,6 +43,7 @@ _config_parse_repos() {
             if (name != "") print name "|" branch "|" enabled
             name = $0
             sub(/^  - name:[[:space:]]*/, "", name)
+            sub(/[[:space:]]+#.*$/, "", name)
             gsub(/[[:space:]]+$/, "", name)
             branch  = "main"
             enabled = "true"
@@ -50,12 +52,14 @@ _config_parse_repos() {
         /^    branch:/ {
             branch = $0
             sub(/^    branch:[[:space:]]*/, "", branch)
+            sub(/[[:space:]]+#.*$/, "", branch)
             gsub(/[[:space:]]+$/, "", branch)
             next
         }
         /^    enabled:/ {
             enabled = $0
             sub(/^    enabled:[[:space:]]*/, "", enabled)
+            sub(/[[:space:]]+#.*$/, "", enabled)
             gsub(/[[:space:]]+$/, "", enabled)
             next
         }
@@ -73,7 +77,8 @@ config_load() {
 
     if [[ ! -f "$config_file" ]]; then
         log_error "Archivo de configuración no encontrado: $config_file"
-        log_info  "Crea uno con: $(basename "$0") --init-config"
+        # N-13 (2026-11-03): antes aconsejaba «--init-config», una opción que nunca existió
+        log_info  "Créalo a mano (base_directory: y la lista repositories:; ver el README, «El registro»), o dalo de alta desde Git Studio"
         return 1
     fi
 

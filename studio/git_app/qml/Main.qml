@@ -1,8 +1,9 @@
 // Main.qml — Git Studio (reingeniería 2026-11-02): un cliente de control de versiones sobre GuiComun.VentanaBase, no
 // una variación de Dolphin. A la izquierda, los repositorios (búsqueda, filtros, grupos, ↑↓); a la derecha, el
 // repositorio abierto: su cabecera (rama, remoto, traer · obtener · enviar · sincronizar) y sus pestañas Cambios
-// (preparar por archivo y por trozo, la diferencia lado a lado, el commit), Historial (el grafo de ramas y la
-// diferencia de cada commit), Ramas y etiquetas, y Conflictos cuando los hay. «Panorama» es la tabla de todos para los
+// (preparar por archivo, por trozo y por líneas sueltas, la diferencia lado a lado, el commit), Historial (el grafo de
+// ramas, la diferencia de cada commit, cherry-pick y autoría), Ramas y etiquetas, Conflictos cuando los hay (con el
+// resultado editable aquí mismo) y Guardados (stash). «Panorama» es la tabla de todos para los
 // lotes, que se previsualizan antes de ejecutarse; Informes, otra vista. La salida de git, plegada abajo (F4).
 // Ninguna llamada a git aquí: todo lo hacen los controladores de Python (studio.*). Ver docs/reingenieria.md.
 import QtQuick
@@ -22,7 +23,7 @@ VentanaBase {
     readonly property var ops: studio.operaciones
     readonly property var registro: studio.acciones
     property string vista: "repo"                   // repo · panorama · informes
-    property int pestana: 0                         // 0 Cambios · 1 Historial · 2 Ramas · 3 Conflictos
+    property int pestana: 0                         // 0 Cambios · 1 Historial · 2 Ramas · 3 Conflictos · 4 Guardados
     property bool mostrarRepositorios: true
     property bool mostrarSalida: false
 
@@ -76,6 +77,10 @@ VentanaBase {
             case "pestana_historial": ventana.verPestana(1); break
             case "pestana_ramas": ventana.verPestana(2); break
             case "pestana_conflictos": ventana.verPestana(3); break
+            case "pestana_guardados": ventana.verPestana(4); break
+            case "guardar_cambios": dialogoGuardar.abrir(); break
+            case "guardar_conflicto": vistaConflictos.guardar(); break
+            case "autoria": if (ventana.espacio.diferencia.ruta) dialogoAutoria.abrir(ventana.espacio.diferencia.ruta, ""); break
             case "panorama": ventana.vista = "panorama"; break
             case "informes": ventana.vista = ventana.vista === "informes" ? "repo" : "informes"; break
             case "actividad": ventana.vista = "informes"; paginaInformes.consultarActividad(); break
@@ -167,24 +172,27 @@ VentanaBase {
                             visible: ventana.espacio.conflictos.filas > 0 || ventana.espacio.estado.fusion === true
                             width: visible ? implicitWidth : 0
                         }
+                        QQC2.TabButton { text: "Guardados" + (ventana.espacio.guardados.filas ? " (" + ventana.espacio.guardados.filas + ")" : ""); icon.name: "document-save"; width: implicitWidth }
                     }
                     StackLayout {
                         Layout.fillWidth: true
                         Layout.fillHeight: true
                         currentIndex: pestanas.currentIndex
-                        VistaCambios { id: vistaCambios; espacio: ventana.espacio; ventana: ventana }
+                        VistaCambios { id: vistaCambios; espacio: ventana.espacio; ventana: ventana; onAutoria: ruta => dialogoAutoria.abrir(ruta, "") }
                         VistaHistorial {
                             id: vistaHistorial
                             espacio: ventana.espacio; ventana: ventana
                             onCrearRamaEn: hash => dialogoNombre.abrir("rama", hash)
                             onEtiquetarEn: hash => dialogoNombre.abrir("etiqueta", hash)
+                            onAutoria: (ruta, ref) => dialogoAutoria.abrir(ruta, ref)
                         }
                         VistaRamasEtiquetas {
                             espacio: ventana.espacio; ventana: ventana
                             onNuevaRama: desde => dialogoNombre.abrir("rama", desde)
                             onNuevaEtiqueta: ref => dialogoNombre.abrir("etiqueta", ref)
                         }
-                        VistaConflictos { espacio: ventana.espacio; ventana: ventana }
+                        VistaConflictos { id: vistaConflictos; espacio: ventana.espacio; ventana: ventana }
+                        VistaGuardados { espacio: ventana.espacio; ventana: ventana; onGuardar: dialogoGuardar.abrir() }
                     }
                 }
                 // 1 · panorama
@@ -229,5 +237,7 @@ VentanaBase {
     DialogoRemotos { id: dialogoRemotos }
     DialogoDirectorio { id: dialogoDirectorio }
     DialogoNombre { id: dialogoNombre; espacio: ventana.espacio; ventana: ventana }
+    DialogoGuardar { id: dialogoGuardar; espacio: ventana.espacio }
+    DialogoAutoria { id: dialogoAutoria; espacio: ventana.espacio; onIrACommit: hash => { ventana.verPestana(1); vistaHistorial.elegir(hash, false) } }
     dialogoAjustes: DialogoAjustesStudio {}
 }

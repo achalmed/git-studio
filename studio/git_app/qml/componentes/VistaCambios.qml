@@ -1,10 +1,13 @@
 // VistaCambios — la pestaña Cambios del repositorio: a la izquierda lo no preparado y lo preparado (por archivo) y el
-// editor del commit; a la derecha la diferencia lado a lado del archivo elegido, por trozos (preparar, quitar,
-// descartar). Descartar es una eliminación: siempre se confirma, y un archivo nuevo va a la papelera.
+// editor del commit; a la derecha la diferencia lado a lado del archivo elegido (VistaComparacion de gui-comun), por
+// trozos (preparar, quitar, descartar) y por líneas sueltas: un clic elige una línea cambiada (Ctrl suma, Mayús un
+// rango) y la barra de arriba prepara, quita o descarta solo esas. Descartar es una eliminación: siempre se confirma, y
+// un archivo nuevo va a la papelera.
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls as QQC2
 import org.kde.kirigami as Kirigami
+import GuiComun
 
 QQC2.SplitView {
     id: raiz
@@ -12,6 +15,8 @@ QQC2.SplitView {
     property var espacio
     property var ventana                     // para confirmar() y escritorio
     readonly property alias editor: editor
+    readonly property alias comparacion: comparacion
+    signal autoria(string ruta)
     orientation: Qt.Horizontal
 
     function confirmarCommit() {
@@ -24,6 +29,13 @@ QQC2.SplitView {
                             consecuencias: "Los cambios no preparados de «" + ruta + "» se pierden y el archivo vuelve a como está en el índice. Si es un archivo nuevo sin seguimiento, va a la papelera.",
                             textoAceptar: "Descartar", icono: "edit-undo", destructiva: true },
                           () => espacio.descartar(ruta))
+    }
+    function pedirDescartarLineas(filas) {
+        const ruta = espacio.diferencia.ruta
+        ventana.confirmar({ titulo: "Descartar " + filas.length + " línea(s) de " + ruta, operacion: "eliminacion", operacionTexto: "Eliminación",
+                            consecuencias: "Las líneas elegidas vuelven a como están en el índice; lo cambiado en ellas se pierde. El resto del archivo no se toca.",
+                            textoAceptar: "Descartar las líneas", icono: "edit-undo", destructiva: true },
+                          () => { if (espacio.descartarLineas(filas)) comparacion.limpiarSeleccion() })
     }
     function pedirDescartarTrozo(i) {
         const ruta = espacio.diferencia.ruta
@@ -83,14 +95,52 @@ QQC2.SplitView {
         }
     }
 
-    VistaDiferencia {
+    ColumnLayout {
         QQC2.SplitView.fillWidth: true
-        diferencia: raiz.espacio.diferencia
-        modo: raiz.espacio.diferencia.preparado ? "preparado" : "no_preparado"
-        mensajeVacio: raiz.espacio.cuantosCambios ? "Elija un archivo para ver su diferencia" : "El árbol de trabajo está limpio"
-        onPreparar: i => raiz.espacio.prepararTrozo(i)
-        onQuitar: i => raiz.espacio.quitarTrozo(i)
-        onDescartar: i => raiz.pedirDescartarTrozo(i)
+        spacing: 0
+        // las líneas elegidas: prepararlas, quitarlas o descartarlas sin tocar el resto del trozo
+        QQC2.ToolBar {
+            Layout.fillWidth: true
+            visible: comparacion.filasElegidas.length > 0
+            RowLayout {
+                anchors.fill: parent
+                QQC2.Label { text: comparacion.filasElegidas.length + (comparacion.filasElegidas.length === 1 ? " línea elegida" : " líneas elegidas"); Layout.fillWidth: true }
+                QQC2.ToolButton {
+                    visible: !raiz.espacio.diferencia.preparado
+                    text: "Preparar las líneas"; icon.name: "list-add"; display: QQC2.AbstractButton.TextBesideIcon
+                    onClicked: if (raiz.espacio.prepararLineas(comparacion.filasElegidas)) comparacion.limpiarSeleccion()
+                }
+                QQC2.ToolButton {
+                    visible: !raiz.espacio.diferencia.preparado
+                    text: "Descartar las líneas…"; icon.name: "edit-undo"; display: QQC2.AbstractButton.TextBesideIcon
+                    onClicked: raiz.pedirDescartarLineas(comparacion.filasElegidas)
+                }
+                QQC2.ToolButton {
+                    visible: raiz.espacio.diferencia.preparado
+                    text: "Quitar las líneas del índice"; icon.name: "list-remove"; display: QQC2.AbstractButton.TextBesideIcon
+                    onClicked: if (raiz.espacio.quitarLineas(comparacion.filasElegidas)) comparacion.limpiarSeleccion()
+                }
+                QQC2.ToolButton { text: "Soltar"; icon.name: "edit-clear"; display: QQC2.AbstractButton.IconOnly; Accessible.name: "Soltar la selección"; onClicked: comparacion.limpiarSeleccion() }
+            }
+        }
+        VistaComparacion {
+            id: comparacion
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            diferencia: raiz.espacio.diferencia
+            seleccionable: !raiz.espacio.diferencia.nuevo
+            nombreAccesible: "Diferencia"
+            accionesTrozo: raiz.espacio.diferencia.preparado
+                           ? [{ clave: "quitar", texto: "Quitar trozo", icono: "list-remove", accesible: "Quitar del índice el trozo" }]
+                           : [{ clave: "preparar", texto: "Preparar trozo", icono: "list-add" },
+                              { clave: "descartar", texto: "Descartar", icono: "edit-undo", accesible: "Descartar el trozo", noEnNuevo: true }]
+            mensajeVacio: raiz.espacio.cuantosCambios ? "Elija un archivo para ver su diferencia" : "El árbol de trabajo está limpio"
+            onTrozoPedido: (clave, i) => {
+                if (clave === "preparar") raiz.espacio.prepararTrozo(i)
+                else if (clave === "quitar") raiz.espacio.quitarTrozo(i)
+                else raiz.pedirDescartarTrozo(i)
+            }
+        }
     }
 
     QQC2.Menu {
@@ -98,6 +148,7 @@ QQC2.SplitView {
         property string ruta: ""
         QQC2.MenuItem { text: "Abrir con su aplicación"; icon.name: "document-open"; onTriggered: raiz.ventana.escritorio.abrirConAplicacion(raiz.espacio.rutaAbsoluta(menuArchivo.ruta)) }
         QQC2.MenuItem { text: "Mostrar en Dolphin"; icon.name: "system-file-manager"; onTriggered: raiz.ventana.escritorio.mostrarEnDolphin(raiz.espacio.rutaAbsoluta(menuArchivo.ruta)) }
+        QQC2.MenuItem { text: "Autoría (blame)…"; icon.name: "view-history"; onTriggered: raiz.autoria(menuArchivo.ruta) }
         QQC2.MenuSeparator {}
         QQC2.MenuItem { text: "Descartar los cambios…"; icon.name: "edit-undo"; enabled: !raiz.espacio.diferencia.preparado; onTriggered: raiz.pedirDescartar(menuArchivo.ruta) }
     }

@@ -26,6 +26,17 @@ _RE_DEFAULT_MSG = re.compile(r'^default_commit_message:\s*"?(.*?)"?\s*$')
 _RE_NAME = re.compile(r"^  - name:\s*(.*?)\s*$")
 _RE_BRANCH = re.compile(r"^    branch:\s*(.*?)\s*$")
 _RE_ENABLED = re.compile(r"^    enabled:\s*(.*?)\s*$")
+_RE_COMENTARIO = re.compile(r"\s+#.*$")
+
+
+def _sin_comentario(linea: str) -> str:
+    """N-03 (2026-11-03): un comentario en la misma línea (« # …», con espacio antes) no es parte del valor; un valor
+    entre comillas se toma entero (puede llevar #). Igual que `lib/config.sh`."""
+    clave, sep, valor = linea.partition(":")
+    if sep and valor.strip().startswith('"'):
+        cierre = valor.find('"', valor.find('"') + 1)
+        return linea if cierre < 0 else clave + sep + valor[:cierre + 1]
+    return _RE_COMENTARIO.sub("", linea)
 
 
 @dataclass
@@ -72,6 +83,7 @@ class ConfigService:
         for line in self.config_file.read_text(encoding="utf-8").splitlines():
             if line.lstrip().startswith("#"):
                 continue
+            line = _sin_comentario(line)
             if match := _RE_NAME.match(line):
                 current = RepoEntry(name=match.group(1))
                 config.repos.append(current)

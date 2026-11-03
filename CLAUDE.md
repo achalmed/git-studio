@@ -6,7 +6,7 @@ estado: activo
 
 Guía para el asistente. Rige la del raíz (`~/Documents/CLAUDE.md`); aquí solo lo propio. `AGENTS.md` es un enlace
 a este archivo. Léase antes: `estado.md`, `README.md`, `docs/reingenieria.md` (la arquitectura del studio desde el
-2026-11-02; `docs/rediseno.md` es la anterior) y el README de lo que se toque (`studio/README.md` o el de la herramienta).
+2026-11-02; `docs/historial/rediseno.md` es la anterior) y el README de lo que se toque (`studio/README.md` o el de la herramienta).
 
 ## Reglas que no se negocian
 

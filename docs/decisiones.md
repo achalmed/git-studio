@@ -32,7 +32,7 @@ de cada parte. La GUI encuentra las herramientas por la raíz del repo y no por 
 `core/env.sh` sin lector (N 5.19). Etiqueta previa en los repos de origen: `antes-studios-independientes-2026-10-27`;
 propuesta en `meta/programa/08-mantenimiento/studios-independientes-2026-10-27.md`.
 
-**5. Un espacio de trabajo QML + Kirigami, piloto de la familia** (2026-11-01; `docs/rediseno.md`, aprobado por el
+**5. Un espacio de trabajo QML + Kirigami, piloto de la familia** (2026-11-01; `docs/historial/rediseno.md`, aprobado por el
 autor). La GUI de Widgets (páginas Inicio, Repositorios, Sincronizar, Clonar, Reportes con barra lateral y marca)
 se reescribe como una sola ventana de trabajo sobre `GuiComun.VentanaStudio` (`gui-comun` 2.0): tabla densa,
 navegación con filtros y grupos, detalles del seleccionado, panel inferior, barra de estado, paleta; Sincronizar es
