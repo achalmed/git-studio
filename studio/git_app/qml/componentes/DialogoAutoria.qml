@@ -25,7 +25,9 @@ Kirigami.Dialog {
         clip: true
         model: dialogo.espacio ? dialogo.espacio.autoria : null
         reuseItems: true
-        QQC2.ScrollBar.vertical: QQC2.ScrollBar {}
+        QQC2.ScrollBar.vertical: QQC2.ScrollBar { id: barra }
+        // 2026-11-10: las filas dejan libre el ancho de la barra (antes la barra tapaba la última columna)
+        readonly property real anchoFila: width - (barra.visible && barra.size < 1 ? barra.width : 0)
         Accessible.name: "Autoría por línea"
         delegate: QQC2.ItemDelegate {
             id: fila
@@ -38,7 +40,7 @@ Kirigami.Dialog {
             required property string hace
             required property string resumen
             readonly property bool primera: index === 0 || dialogo.espacio.autoria.fila(index - 1).hash !== hash
-            width: ListView.view.width
+            width: ListView.view.anchoFila
             padding: 0
             topPadding: primera ? Kirigami.Units.smallSpacing : 0
             enabled: hash !== ""

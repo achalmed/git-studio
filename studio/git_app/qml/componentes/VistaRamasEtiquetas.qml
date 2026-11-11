@@ -52,12 +52,14 @@ ColumnLayout {
         model: raiz.espacio.ramas
         keyNavigationEnabled: true
         activeFocusOnTab: true
-        QQC2.ScrollBar.vertical: QQC2.ScrollBar {}
+        QQC2.ScrollBar.vertical: QQC2.ScrollBar { id: barra }
+        // 2026-11-10: las filas dejan libre el ancho de la barra (antes la barra tapaba la última columna)
+        readonly property real anchoFila: width - (barra.visible && barra.size < 1 ? barra.width : 0)
         Accessible.name: "Ramas y etiquetas"
         section.property: "tipo"
         section.delegate: Kirigami.ListSectionHeader {
             required property string section
-            width: ListView.view.width
+            width: ListView.view.anchoFila
             text: section === "local" ? "Ramas locales" : section === "remota" ? "Ramas remotas" : "Etiquetas"
         }
         delegate: QQC2.ItemDelegate {
@@ -72,7 +74,7 @@ ColumnLayout {
             required property string objeto
             required property string asunto
             required property string hace
-            width: ListView.view.width
+            width: ListView.view.anchoFila
             visible: buscar.text === "" || nombre.toLowerCase().includes(buscar.text.toLowerCase())
             height: visible ? implicitHeight : 0
             onDoubleClicked: if (tipo !== "etiqueta" && !actual) raiz.espacio.cambiarRama(nombre, tipo)

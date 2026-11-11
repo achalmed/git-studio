@@ -24,14 +24,16 @@ ColumnLayout {
         Layout.fillHeight: true
         clip: true
         model: raiz.modelo
-        QQC2.ScrollBar.vertical: QQC2.ScrollBar {}
+        QQC2.ScrollBar.vertical: QQC2.ScrollBar { id: barra }
+        // 2026-11-10: las filas dejan libre el ancho de la barra (antes la barra tapaba la última columna)
+        readonly property real anchoFila: width - (barra.visible && barra.size < 1 ? barra.width : 0)
         delegate: QQC2.ItemDelegate {
             id: fila
             required property string repo
             required property string resultado
             required property string detalle
             required property string nivel
-            width: ListView.view.width
+            width: ListView.view.anchoFila
             text: repo
             contentItem: RowLayout {
                 spacing: Kirigami.Units.largeSpacing

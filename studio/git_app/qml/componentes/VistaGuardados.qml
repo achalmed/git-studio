@@ -56,7 +56,9 @@ QQC2.SplitView {
             clip: true
             model: raiz.espacio.guardados
             keyNavigationEnabled: true
-            QQC2.ScrollBar.vertical: QQC2.ScrollBar {}
+            QQC2.ScrollBar.vertical: QQC2.ScrollBar { id: barra1 }
+            // 2026-11-10: las filas dejan libre el ancho de la barra (antes la barra tapaba la última columna)
+            readonly property real anchoFila: width - (barra1.visible && barra1.size < 1 ? barra1.width : 0)
             Accessible.name: "Cambios guardados"
             delegate: QQC2.ItemDelegate {
                 id: fila
@@ -64,7 +66,7 @@ QQC2.SplitView {
                 required property string mensaje
                 required property string rama
                 required property string hace
-                width: ListView.view.width
+                width: ListView.view.anchoFila
                 highlighted: ref === raiz.espacio.guardado
                 onClicked: raiz.espacio.elegirGuardado(ref)
                 Accessible.name: mensaje + ", " + ref + (rama ? ", en " + rama : "") + ", " + hace
@@ -99,13 +101,15 @@ QQC2.SplitView {
             Layout.preferredHeight: 1
             visible: raiz.espacio.guardado !== ""
             clip: true
+            // 2026-11-10: las filas dejan libre el ancho de la barra (antes la barra tapaba la última columna)
+            readonly property real anchoFila: width - (barra2.visible && barra2.size < 1 ? barra2.width : 0)
             model: raiz.espacio.archivosGuardado
-            QQC2.ScrollBar.vertical: QQC2.ScrollBar {}
+            QQC2.ScrollBar.vertical: QQC2.ScrollBar { id: barra2 }
             Accessible.name: "Archivos del guardado"
             delegate: QQC2.ItemDelegate {
                 required property string tipo
                 required property string ruta
-                width: ListView.view.width
+                width: ListView.view.anchoFila
                 highlighted: ruta === raiz.espacio.diferenciaGuardado.ruta
                 text: tipo + "  " + ruta
                 font.family: Kirigami.Theme.fixedWidthFont.family

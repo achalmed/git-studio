@@ -48,7 +48,9 @@ QQC2.SplitView {
         keyNavigationEnabled: false          // las flechas eligen (mover), no solo mueven la fila actual
         activeFocusOnTab: true
         boundsBehavior: Flickable.StopAtBounds
-        QQC2.ScrollBar.vertical: QQC2.ScrollBar {}
+        QQC2.ScrollBar.vertical: QQC2.ScrollBar { id: barra1 }
+        // 2026-11-10: las filas dejan libre el ancho de la barra (antes la barra tapaba la última columna)
+        readonly property real anchoFila: width - (barra1.visible && barra1.size < 1 ? barra1.width : 0)
         Accessible.name: "Historial de commits"
         function mover(paso) {
             if (count === 0) return
@@ -93,7 +95,7 @@ QQC2.SplitView {
             required property var colores
             required property int carriles
             required property bool cabeza
-            width: ListView.view.width
+            width: ListView.view.anchoFila
             height: Kirigami.Units.gridUnit * 1.6
             padding: 0
             highlighted: hash === raiz.elegido || hash === raiz.comparado
@@ -230,8 +232,10 @@ QQC2.SplitView {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     clip: true
+                    // 2026-11-10: las filas dejan libre el ancho de la barra (antes la barra tapaba la última columna)
+                    readonly property real anchoFila: width - (barra2.visible && barra2.size < 1 ? barra2.width : 0)
                     model: raiz.espacio.archivosCommit
-                    QQC2.ScrollBar.vertical: QQC2.ScrollBar {}
+                    QQC2.ScrollBar.vertical: QQC2.ScrollBar { id: barra2 }
                     Accessible.name: "Archivos del commit"
                     delegate: QQC2.ItemDelegate {
                         id: archivo
@@ -239,7 +243,7 @@ QQC2.SplitView {
                         required property string ruta
                         required property string nombre
                         required property string carpeta
-                        width: ListView.view.width
+                        width: ListView.view.anchoFila
                         highlighted: ruta === raiz.espacio.diferenciaCommit.ruta
                         onClicked: raiz.espacio.verArchivoCommit(ruta)
                         TapHandler { acceptedButtons: Qt.RightButton; onTapped: { menuArchivoCommit.ruta = archivo.ruta; menuArchivoCommit.tipo = archivo.tipo; menuArchivoCommit.popup() } }

@@ -58,7 +58,9 @@ ColumnLayout {
         currentIndex: -1
         keyNavigationEnabled: true
         activeFocusOnTab: true
-        QQC2.ScrollBar.vertical: QQC2.ScrollBar {}
+        QQC2.ScrollBar.vertical: QQC2.ScrollBar { id: barra }
+        // 2026-11-10: las filas dejan libre el ancho de la barra (antes la barra tapaba la última columna)
+        readonly property real anchoFila: width - (barra.visible && barra.size < 1 ? barra.width : 0)
         Accessible.name: raiz.titulo
         Keys.onReturnPressed: if (currentItem) raiz.accion(currentItem.ruta)
         Keys.onEnterPressed: if (currentItem) raiz.accion(currentItem.ruta)
@@ -72,7 +74,7 @@ ColumnLayout {
             required property string nombre
             required property string carpeta
             required property string origen
-            width: ListView.view.width
+            width: ListView.view.anchoFila
             highlighted: ruta === raiz.rutaActual
             onClicked: { lista.currentIndex = index; lista.forceActiveFocus(); raiz.elegido(ruta) }
             onDoubleClicked: raiz.accion(ruta)

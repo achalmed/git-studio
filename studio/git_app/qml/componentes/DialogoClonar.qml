@@ -73,14 +73,16 @@ Kirigami.Dialog {
                 Layout.fillHeight: true
                 clip: true
                 model: dialogo.clon.remotos
-                QQC2.ScrollBar.vertical: QQC2.ScrollBar {}
+                QQC2.ScrollBar.vertical: QQC2.ScrollBar { id: barra }
+                // 2026-11-10: las filas dejan libre el ancho de la barra (antes la barra tapaba la última columna)
+                readonly property real anchoFila: width - (barra.visible && barra.size < 1 ? barra.width : 0)
                 delegate: QQC2.CheckDelegate {
                     required property int index
                     required property string nombre
                     required property string descripcion
                     required property bool fork
                     required property bool marcado
-                    width: ListView.view.width
+                    width: ListView.view.anchoFila
                     text: nombre + (fork ? "  (fork)" : "")
                     checked: marcado
                     onToggled: dialogo.clon.marcar(index, checked)

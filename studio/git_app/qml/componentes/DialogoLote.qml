@@ -79,11 +79,13 @@ Kirigami.Dialog {
             Layout.minimumHeight: Kirigami.Units.gridUnit * 8
             clip: true
             model: dialogo.plan
-            QQC2.ScrollBar.vertical: QQC2.ScrollBar {}
+            QQC2.ScrollBar.vertical: QQC2.ScrollBar { id: barra }
+            // 2026-11-10: las filas dejan libre el ancho de la barra (antes la barra tapaba la última columna)
+            readonly property real anchoFila: width - (barra.visible && barra.size < 1 ? barra.width : 0)
             Accessible.name: "Plan por repositorio"
             delegate: QQC2.CheckDelegate {
                 required property var modelData
-                width: ListView.view.width
+                width: ListView.view.anchoFila
                 enabled: modelData.incluido
                 checked: modelData.incluido && !dialogo.excluidos[modelData.repo]
                 onToggled: { const e = Object.assign({}, dialogo.excluidos); e[modelData.repo] = !checked; dialogo.excluidos = e }

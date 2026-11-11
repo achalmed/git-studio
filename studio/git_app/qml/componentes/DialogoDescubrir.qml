@@ -73,7 +73,9 @@ Kirigami.Dialog {
             Layout.preferredHeight: Kirigami.Units.gridUnit * 18       // una ListView no tiene altura implícita: el diálogo la dejaba en cero
             clip: true
             model: dialogo.repos.hallazgos
-            QQC2.ScrollBar.vertical: QQC2.ScrollBar {}
+            QQC2.ScrollBar.vertical: QQC2.ScrollBar { id: barra }
+            // 2026-11-10: las filas dejan libre el ancho de la barra (antes la barra tapaba la última columna)
+            readonly property real anchoFila: width - (barra.visible && barra.size < 1 ? barra.width : 0)
             delegate: QQC2.CheckDelegate {
                 id: fila
                 required property int index
@@ -83,7 +85,7 @@ Kirigami.Dialog {
                 required property bool valido
                 required property bool ignorado
                 required property bool marcado
-                width: ListView.view.width
+                width: ListView.view.anchoFila
                 text: nombre
                 checked: marcado
                 enabled: valido                         // un dañado (HEAD no resuelve) no se puede registrar
