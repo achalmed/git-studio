@@ -135,6 +135,11 @@ def crear(base: Path) -> Path:
     d = nuevo("datos-encuestas", con_remoto=False)
     d.commit("Inventario de módulos", inventario_DOT_csv="modulo,anio\n34,2024\n")
 
+    # 6 · 2026-11-10: en el disco y no en el registro (los halla «Buscar repositorios sin registrar…»): dos sanos, uno sin commits
+    for nombre in ("apuntes-econometria", "web/blog-methodica"):
+        nuevo(nombre, con_remoto=False).commit("Primera versión", README_DOT_md=f"# {nombre}\n")
+    nuevo("borrador-vacio", con_remoto=False)
+
     nombres = ["tesis-economia", "docencia/curso-macroeconomia", "simuladores/modelo-islm", "web/blog-aequilibria",
                "web/blog-numerus", "datos-encuestas"]
     lineas = [f"base_directory: {docs}", "repositories:"]

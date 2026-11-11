@@ -63,6 +63,7 @@ VentanaBase {
         function onPedir(nombre, datos) {
             switch (nombre) {
             case "anadir": dialogoAnadir.abrir(); break
+            case "descubrir": dialogoDescubrir.abrir(); break
             case "clonar": dialogoClonar.abrir(); break
             case "obtener": ventana.abrirLote("obtener"); break
             case "enviar": ventana.abrirLote("enviar"); break
@@ -231,6 +232,7 @@ VentanaBase {
 
     // ------------------------------------------------------------------ diálogos
     DialogoAnadir { id: dialogoAnadir }
+    DialogoDescubrir { id: dialogoDescubrir }
     DialogoClonar { id: dialogoClonar }
     DialogoLote { id: dialogoLote }
     DialogoConfigurar { id: dialogoConfigurar }

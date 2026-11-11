@@ -21,7 +21,7 @@ from gui_comun.modelos import ModeloFiltrado, ModeloLista
 from gui_comun.qt import QObject, QStandardPaths, Property, Signal, Slot
 
 from git_app.modelos.repos import C_NOMBRE, ModeloRepos, fila_de
-from git_app.services import git_service, status_service
+from git_app.services import config_service, git_service, status_service
 from git_app.services.config_service import ConfigService, RepoEntry, ReposConfig
 
 FILTROS = (("todos", "Todos", "folder-git"), ("cambios", "Con cambios", "document-edit"),
@@ -66,6 +66,8 @@ class Repositorios(QObject):
         self._ramas = ModeloLista(("nombre", "tipo", "actual"), parent=self)
         self._remotos = ModeloLista(("nombre", "url"), parent=self)
         self._conflictos = ModeloLista(("ruta",), parent=self)
+        self._hallazgos = ModeloLista(("nombre", "rama", "tipo", "valido", "ignorado", "marcado"), parent=self)
+        self._buscando = False
         self.filtrado.aceptar_con(self._acepta)
         self.recargar()
         self.cargar_cache()
@@ -78,6 +80,97 @@ class Repositorios(QObject):
     ramas = Property(QObject, lambda self: self._ramas, constant=True)
     remotos = Property(QObject, lambda self: self._remotos, constant=True)
     conflictos = Property(QObject, lambda self: self._conflictos, constant=True)
+    hallazgos = Property(QObject, lambda self: self._hallazgos, constant=True)
+
+    # ------------------------------------------------------- descubrimiento
+    # 2026-11-10: lo que hay en el directorio base y no está en el registro (`config_service.descubrir`). Nada se
+    # registra sin que alguien lo marque; los no deseados se ignoran (preferencias del usuario, no el registro).
+    descubiertoCambiado = Signal()
+
+    @Property(bool, notify=descubiertoCambiado)
+    def buscando(self) -> bool:
+        return self._buscando
+
+    @Property(int, notify=descubiertoCambiado)
+    def sinRegistrar(self) -> int:
+        """Los sanos y no ignorados: lo que cuenta el aviso del panel."""
+        return sum(1 for h in self._hallazgos.todas() if h["valido"] and not h["ignorado"])
+
+    @Property(int, notify=descubiertoCambiado)
+    def hallazgosMarcados(self) -> int:
+        return sum(1 for h in self._hallazgos.todas() if h["marcado"])
+
+    @Slot()
+    def descubrir(self) -> None:
+        if self._buscando:
+            return
+        self._buscando = True
+        self.descubiertoCambiado.emit()
+        config = self.config_service.load()
+
+        def trabajo(progress_cb=None, cancel_cb=None, message_cb=None):
+            return config_service.descubrir(config, cancel_cb=cancel_cb)
+
+        def fallo(e):
+            self._buscando = False
+            self.descubiertoCambiado.emit()
+            self.aviso.emit(f"No se pudo buscar repositorios: {e}", "error")
+
+        self.tareas.funcion("Buscando repositorios sin registrar…", trabajo, al_terminar=self._descubierto, al_fallar=fallo)
+
+    def _descubierto(self, hallazgos) -> None:
+        ignorados = set(self.settings.discover_ignored())
+        self._hallazgos.poner([{"nombre": h.name, "rama": h.branch, "tipo": h.tipo, "valido": h.valido,
+                                "ignorado": h.name in ignorados, "marcado": h.valido and h.name not in ignorados}
+                               for h in hallazgos])
+        self._buscando = False
+        self.descubiertoCambiado.emit()
+
+    @Slot(int, bool)
+    def marcarHallazgo(self, indice: int, valor: bool) -> None:
+        self._hallazgos.actualizar(indice, marcado=bool(valor))
+        self.descubiertoCambiado.emit()
+
+    @Slot(bool)
+    def marcarHallazgos(self, valor: bool) -> None:
+        """Todos o ninguno; «todos» deja fuera los dañados (HEAD no resuelve) y los ignorados."""
+        for i, h in enumerate(self._hallazgos.todas()):
+            self._hallazgos.actualizar(i, marcado=bool(valor) and h["valido"] and not h["ignorado"])
+        self.descubiertoCambiado.emit()
+
+    @Slot(result=int)
+    def registrarHallazgos(self) -> int:
+        """Alta de los marcados en una sola escritura de repos-config.yml; devuelve cuántos."""
+        marcados = [h for h in self._hallazgos.todas() if h["marcado"]]
+        nuevos = [h for h in marcados if not self.config.find(h["nombre"])]
+        if not nuevos:
+            return 0
+        self.config.repos.extend(RepoEntry(name=h["nombre"], branch=h["rama"]) for h in nuevos)
+        self._guardar(f"alta de {len(nuevos)} descubiertos")
+        if ignorados := set(self.settings.discover_ignored()) & {h["nombre"] for h in nuevos}:
+            self.settings.set_discover_ignored([n for n in self.settings.discover_ignored() if n not in ignorados])
+        self._hallazgos.poner([h for h in self._hallazgos.todas() if h not in nuevos])
+        self.descubiertoCambiado.emit()
+        return len(nuevos)
+
+    @Slot(result=int)
+    def ignorarNoMarcados(self) -> int:
+        """Los sanos sin marcar dejan de contar en el aviso (siguen en la lista, como ignorados)."""
+        nombres = [h["nombre"] for h in self._hallazgos.todas() if h["valido"] and not h["marcado"] and not h["ignorado"]]
+        if nombres:
+            self.settings.set_discover_ignored(self.settings.discover_ignored() + nombres)
+            for i, h in enumerate(self._hallazgos.todas()):
+                if h["nombre"] in nombres:
+                    self._hallazgos.actualizar(i, ignorado=True)
+            self.descubiertoCambiado.emit()
+        return len(nombres)
+
+    @Slot()
+    def olvidarIgnorados(self) -> None:
+        self.settings.set_discover_ignored([])
+        for i in range(self._hallazgos.filas):
+            self._hallazgos.actualizar(i, ignorado=False)
+        self.descubiertoCambiado.emit()
 
     # ------------------------------------------------------------ registro
     def recargar(self) -> None:
@@ -128,6 +221,7 @@ class Repositorios(QObject):
         self._seleccion = []
         self._guardar("baja de " + ", ".join(sorted(nombres)))
         self.seleccionCambiada.emit()
+        self.descubrir()                     # los quitados vuelven a la lista de sin registrar
         return len(nombres)
 
     @Slot()

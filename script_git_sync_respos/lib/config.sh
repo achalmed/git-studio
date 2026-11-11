@@ -164,3 +164,55 @@ config_validate_repo_names() {
 
     return $((issues > 0 ? 1 : 0))
 }
+
+# =============================================================================
+# config_discover BASE_DIR [PROFUNDIDAD]
+#   2026-11-10: imprime "nombre|rama|tipo|estado" por cada repositorio bajo BASE_DIR (hasta PROFUNDIDAD niveles,
+#   3 por omisión) que no está en ALL_REPO_LINES. No escribe nada. Mismas reglas que `descubrir()` de
+#   studio/git_app/services/config_service.py:
+#   - no entra en carpetas ocultas (.git, .worktrees, .quarto…) ni en node_modules, _site, _freeze, site_libs,
+#     __pycache__, venv; no sigue enlaces simbólicos; sí entra en los repos (hay submódulos dentro);
+#   - un `.git` archivo que apunta a …/worktrees/… es un worktree y se omite; a …/modules/…, un submódulo;
+#   - rama: main o master si existen en local; si no, la actual; estado: ok, o dañado si HEAD no resuelve.
+# =============================================================================
+config_discover() {
+    local base="${1%/}" prof="${2:-3}"
+    local -A registrados=()
+    local line
+    for line in "${ALL_REPO_LINES[@]}"; do
+        registrados["${line%%|*}"]=1
+    done
+
+    local d rel tipo marca rama estado
+    while IFS= read -r -d '' d; do
+        rel="${d#"$base"/}"
+        [[ -n "${registrados[$rel]:-}" ]] && continue
+        tipo="repositorio"
+        if [[ -d "$d/.git" ]]; then
+            :
+        elif [[ -f "$d/.git" ]]; then
+            marca="$(head -c 400 "$d/.git")"
+            [[ "$marca" == gitdir:* ]] || continue
+            [[ "$marca" == */worktrees/* ]] && continue
+            [[ "$marca" == */modules/* ]] && tipo="submódulo"
+        else
+            continue
+        fi
+        if git -C "$d" rev-parse --verify --quiet HEAD >/dev/null 2>&1; then
+            estado="ok"
+            rama=""
+            for r in main master; do
+                git -C "$d" rev-parse --verify --quiet "refs/heads/$r" >/dev/null 2>&1 && { rama="$r"; break; }
+            done
+            [[ -z "$rama" ]] && rama="$(git -C "$d" branch --show-current 2>/dev/null)"
+            [[ -z "$rama" ]] && rama="main"
+        else
+            estado="dañado"
+            rama="main"
+        fi
+        printf '%s|%s|%s|%s\n' "$rel" "$rama" "$tipo" "$estado"
+    done < <(find "$base" -mindepth 1 -maxdepth "$prof" -type d \
+                \( -name '.*' -o -name node_modules -o -name _site -o -name _freeze -o -name site_libs \
+                   -o -name __pycache__ -o -name venv \) -prune -o -type d -print0) \
+        | LC_ALL=C sort -t"|" -k1,1
+}

@@ -9,7 +9,9 @@ desde la aplicación queda disponible de inmediato en la línea de comandos
 y viceversa.
 
 Añade lo que la GUI exige: escritura del archivo (alta/baja/edición de
-repos) conservando el formato documentado que el parser Bash entiende.
+repos) conservando el formato documentado que el parser Bash entiende, y
+el descubrimiento de los repos del directorio base que no están en él
+(`descubrir`, el mismo que `status.sh --descubrir`).
 """
 
 import os
@@ -143,3 +145,104 @@ class ConfigService:
         if path.startswith(home):
             return "~" + path[len(home):]
         return path
+
+
+# ------------------------------------------------------------ descubrimiento
+# 2026-11-10: el registro se escribía a mano y se quedaba atrás (24 de unos 70 repos). `descubrir()` recorre el
+# directorio base y dice qué repositorios hay en el disco que no están en el registro; no escribe nada: el alta la
+# decide quien mira la lista. Port de `config_discover` de lib/config.sh (`status.sh --descubrir`): mismas reglas.
+
+PROFUNDIDAD_DESCUBRIR = 3          # web/_pubs/axiomata está a 3 niveles del directorio base
+# además de toda carpeta oculta (.git, .worktrees, .quarto, .build, .venv, .obsidian…), que tampoco se recorre
+NO_SE_RECORRE = frozenset({"node_modules", "_site", "_freeze", "site_libs", "__pycache__", "venv"})
+
+ESTADO_OK = "ok"
+ESTADO_DANADO = "dañado"           # .git presente, pero HEAD no resuelve (sin commits o rama rota)
+
+
+@dataclass
+class Hallazgo:
+    name: str                      # relativo al directorio base, como en el registro
+    branch: str = "main"
+    tipo: str = "repositorio"      # repositorio · submódulo
+    estado: str = ESTADO_OK
+
+    @property
+    def valido(self) -> bool:
+        return self.estado == ESTADO_OK
+
+
+def _tipo_de_git(carpeta: str) -> str | None:
+    """`repositorio`, `submódulo` o None (sin `.git`, o un worktree: es otra copia de un repo que ya está)."""
+    marca = os.path.join(carpeta, ".git")
+    if os.path.isdir(marca):
+        return "repositorio"
+    if not os.path.isfile(marca):
+        return None
+    try:
+        with open(marca, encoding="utf-8", errors="replace") as f:
+            contenido = f.read(400)
+    except OSError:
+        return None
+    if not contenido.startswith("gitdir:"):
+        return None
+    if "/worktrees/" in contenido:
+        return None
+    return "submódulo" if "/modules/" in contenido else "repositorio"
+
+
+def carpetas_con_git(base: str, profundidad: int = PROFUNDIDAD_DESCUBRIR) -> list[tuple[str, str]]:
+    """(nombre relativo, tipo) de cada carpeta con `.git` hasta `profundidad` niveles bajo `base`, sin seguir enlaces
+    simbólicos ni entrar en carpetas ocultas o generadas. Entra en los repos: hay repos dentro de repos (submódulos)."""
+    base = os.path.abspath(os.path.expanduser(base))
+    hallados: list[tuple[str, str]] = []
+    pila = [(base, 0)]
+    while pila:
+        carpeta, nivel = pila.pop()
+        if nivel > 0 and (tipo := _tipo_de_git(carpeta)):
+            hallados.append((os.path.relpath(carpeta, base), tipo))
+        if nivel >= profundidad:
+            continue
+        try:
+            entradas = list(os.scandir(carpeta))
+        except OSError:
+            continue
+        for e in entradas:
+            if e.name.startswith(".") or e.name in NO_SE_RECORRE:
+                continue
+            try:
+                if e.is_dir(follow_symlinks=False):
+                    pila.append((e.path, nivel + 1))
+            except OSError:
+                continue
+    return sorted(hallados)
+
+
+def descubrir(config: ReposConfig, profundidad: int = PROFUNDIDAD_DESCUBRIR, cancel_cb=None) -> list[Hallazgo]:
+    """Los repositorios del directorio base que no están en el registro, con su rama actual y si están sanos."""
+    from git_app.services import git_service    # aquí: config_service no depende de git para leer y escribir
+
+    if not config.base_dir or not os.path.isdir(config.base_dir):
+        return []
+    registrados = {r.name.strip().strip("/") for r in config.repos}
+    hallazgos = []
+    for nombre, tipo in carpetas_con_git(config.base_dir, profundidad):
+        if cancel_cb and cancel_cb():
+            break
+        if nombre in registrados:
+            continue
+        ruta = config.repo_path(nombre)
+        estado = ESTADO_OK if git_service.has_head(ruta) else ESTADO_DANADO
+        hallazgos.append(Hallazgo(name=nombre, branch=rama_principal(ruta) if estado == ESTADO_OK else "main", tipo=tipo,
+                                  estado=estado))
+    return hallazgos
+
+
+def rama_principal(ruta: str) -> str:
+    """La rama que el registro sincroniza: `main` o `master` si existen en local; si no, la actual. Un repo que hoy está
+    en una `wip/…` no debe quedar registrado con ella (sync.sh empujaría ahí)."""
+    from git_app.services import git_service
+    for rama in ("main", "master"):
+        if git_service._run(ruta, "rev-parse", "--verify", "--quiet", f"refs/heads/{rama}").ok:
+            return rama
+    return git_service.current_branch(ruta).strip() or "main"

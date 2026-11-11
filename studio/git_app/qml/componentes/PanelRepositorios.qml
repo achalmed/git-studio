@@ -58,6 +58,16 @@ ColumnLayout {
         QQC2.ToolTip.visible: hovered
     }
     Kirigami.Separator { Layout.fillWidth: true }
+    // 2026-11-10: lo que hay en el directorio base y no está en el registro (sin los dañados ni los ignorados)
+    Kirigami.InlineMessage {
+        Layout.fillWidth: true
+        Layout.margins: Kirigami.Units.smallSpacing
+        visible: raiz.repos.sinRegistrar > 0
+        type: Kirigami.MessageType.Information
+        text: raiz.repos.sinRegistrar === 1 ? "1 repositorio del directorio base no está en el registro"
+                                            : raiz.repos.sinRegistrar + " repositorios del directorio base no están en el registro"
+        actions: [ Kirigami.Action { text: "Revisar…"; icon.name: "edit-find"; onTriggered: studio.acciones.ejecutar("archivo.descubrir") } ]
+    }
 
     ListView {
         id: lista
@@ -114,7 +124,7 @@ ColumnLayout {
             width: parent.width - Kirigami.Units.gridUnit * 2
             visible: lista.count === 0
             text: raiz.repos.total === 0 ? "No hay repositorios" : "Ninguno coincide"
-            explanation: raiz.repos.total === 0 ? "Añada uno (Ctrl+N) o clone desde GitHub (Ctrl+Mayús+N)" : ""
+            explanation: raiz.repos.total === 0 ? "Busque los del directorio base (Ctrl+Alt+N), añada uno (Ctrl+N) o clone desde GitHub (Ctrl+Mayús+N)" : ""
             icon.name: "folder-git"
         }
     }

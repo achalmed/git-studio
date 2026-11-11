@@ -31,6 +31,7 @@ def main() -> int:
     parser.add_argument("--pestana", default="cambios", choices=("cambios", "historial", "ramas", "conflictos", "guardados", "panorama"))
     parser.add_argument("--archivo", default="", help="el archivo cuya diferencia se muestra en Cambios")
     parser.add_argument("--commit", default="", help="el commit (por su mensaje) que queda elegido en Historial")
+    parser.add_argument("--descubrir", action="store_true", help="abre «Repositorios sin registrar» (2026-11-10)")
     parser.add_argument("--lote", default="", choices=("", "obtener", "enviar", "sincronizar"), help="abre la previsualización de ese lote")
     args = parser.parse_args()
 
@@ -84,6 +85,8 @@ def main() -> int:
     raiz.setProperty("height", args.alto)
     repos, tareas = piezas["repositorios"], piezas["tareas"]
     repos.analizar()
+    if args.descubrir:
+        repos.descubrir()
 
     def listo():
         if tareas.activa:
@@ -114,6 +117,8 @@ def main() -> int:
                     interfaz.pedir.emit("commit", {"hash": c["hash"]})
             if args.lote:
                 interfaz.pedir.emit(args.lote, {})
+            if args.descubrir:
+                interfaz.pedir.emit("descubrir", {})
             if args.paleta is not None:
                 QTimer.singleShot(600, lambda: interfaz.pedir.emit("paleta", {"texto": args.paleta}))
             app.capturar(args.salida, espera_ms=1800)

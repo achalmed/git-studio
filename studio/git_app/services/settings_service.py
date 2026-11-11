@@ -63,6 +63,13 @@ class SettingsService(AjustesBase):
     def set_clone_exclude(self, repos: list[str]) -> None:
         self._set_list("clone/exclude", repos)
 
+    # 2026-11-10: los repos sin registrar que el autor no quiere en el registro (el aviso del panel no los cuenta)
+    def discover_ignored(self) -> list[str]:
+        return self._get_list("descubrir/ignorados", [])
+
+    def set_discover_ignored(self, nombres: list[str]) -> None:
+        self._set_list("descubrir/ignorados", sorted(set(nombres)))
+
     # -------------------------------------------------------------- estado
     def activity_days(self) -> int:
         return int(self._s.value("status/activity_days",

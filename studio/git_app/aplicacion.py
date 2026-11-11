@@ -91,6 +91,10 @@ def construir(app: Aplicacion) -> dict:
     # --- Archivo
     acciones.registrar("archivo.anadir", "&Añadir repositorio…", "list-add", StandardKey.New, "Archivo", al_disparar=pedir("anadir"),
                        descripcion="Da de alta una carpeta del directorio base en repos-config.yml", operacion="escritura")
+    acciones.registrar("archivo.descubrir", "&Buscar repositorios sin registrar…", "edit-find", "Ctrl+Alt+N", "Archivo",
+                       al_disparar=lambda: (repos.descubrir(), interfaz.pedir.emit("descubrir", {})), operacion="lectura",
+                       descripcion="Recorre el directorio base y lista los repositorios que no están en repos-config.yml; "
+                                   "se registran solo los que marques")
     acciones.registrar("archivo.clonar", "&Clonar desde GitHub…", "download", "Ctrl+Shift+N", "Archivo", al_disparar=pedir("clonar"),
                        descripcion="Trae tus repositorios de GitHub (lista marcable) y los registra", operacion="escritura")
     acciones.registrar("archivo.dolphin", "Mostrar en &Dolphin", "system-file-manager", None, "Archivo",
@@ -120,8 +124,9 @@ def construir(app: Aplicacion) -> dict:
         acciones.registrar(f"ver.col.{clave}", texto, "", None, "Ver › Columnas del panorama", marcable=True, marcada=marcada)
     # --- Repositorio
     acciones.registrar("repo.analizar", "&Actualizar", "view-refresh", "F5", "Repositorio",
-                       al_disparar=lambda: (espacio.recargar(), repos.analizar()), operacion="lectura",
-                       descripcion="Relee el repositorio abierto y el estado de todos (sin traer de los remotos)")
+                       al_disparar=lambda: (espacio.recargar(), repos.analizar(), repos.descubrir()), operacion="lectura",
+                       descripcion="Relee el repositorio abierto y el estado de todos (sin traer de los remotos) y busca los "
+                                   "repositorios sin registrar")
     acciones.registrar("repo.traer", "&Traer (fetch)", "vcs-pull", "Ctrl+Shift+F", "Repositorio", al_disparar=espacio.traer,
                        operacion="preparacion", descripcion="git fetch --all --prune: qué hay de nuevo en los remotos, sin tocar el árbol")
     acciones.registrar("repo.obtener", "&Obtener cambios (pull)…", "download", "Ctrl+Shift+L", "Repositorio", al_disparar=pedir("obtener"),
@@ -172,7 +177,7 @@ def construir(app: Aplicacion) -> dict:
                        al_disparar=lambda: app.escritorio.abrirConAplicacion(str(REPO / "studio" / "README.md")))
 
     acciones.definir_menus([
-        ("&Archivo", ["archivo.anadir", "archivo.clonar", "|", "archivo.dolphin", "archivo.terminal", "|", "app.salir"]),
+        ("&Archivo", ["archivo.anadir", "archivo.descubrir", "archivo.clonar", "|", "archivo.dolphin", "archivo.terminal", "|", "app.salir"]),
         ("&Editar", ["editar.filtrar", "|", "editar.todo", "editar.invertir"]),
         ("&Ver", ["ver.cambios", "ver.historial", "ver.ramas", "ver.conflictos", "ver.guardados", "|", "ver.panorama", "ver.informes", "|",
                   "ver.repositorios", "ver.salida",
@@ -223,6 +228,8 @@ def main(argv: list[str]) -> int:
     if atendido is not None:
         return atendido
     app = Aplicacion(APP_ID, NOMBRE, version=APP_VERSION, organizacion=ORG_NAME, nombre_ajustes=APP_NAME)
-    construir(app)
+    piezas = construir(app)
     app.exponer("descripcionStudio", DESCRIPCION)
+    if "--smoke" not in argv:
+        piezas["repositorios"].descubrir()       # 2026-11-10: el aviso del panel, ya al abrir (solo lee el disco)
     return app.ejecutar(QML_DIR / "Main.qml", humo="--smoke" in argv)

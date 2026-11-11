@@ -41,6 +41,9 @@ de commits remotos sean siempre precisos.
 Opciones:
       --config RUTA    Usar un archivo de configuración distinto.
       --days N         Días de actividad a mostrar (default: 7).
+      --descubrir      Listar los repositorios del directorio base que no están
+                       en el registro (no escribe nada; el alta, desde Git Studio
+                       o a mano en repos-config.yml).
   -h, --help           Mostrar esta ayuda.
 EOF
 }
@@ -49,12 +52,31 @@ while [[ $# -gt 0 ]]; do
     case "$1" in
         --config) CONFIG_FILE="$2"; shift 2 ;;
         --days)   ACTIVITY_DAYS="$2"; shift 2 ;;
+        --descubrir) DESCUBRIR=true; shift ;;
         -h|--help) show_help; exit 0 ;;
         *) log_error "Opción desconocida: $1"; show_help; exit 1 ;;
     esac
 done
 
 config_load "$CONFIG_FILE" || exit 1
+
+# ---------- Descubrir (2026-11-10): lo que hay en el disco y no está en el registro ----------
+if [[ "${DESCUBRIR:-false}" == "true" ]]; then
+    mapfile -t HALLAZGOS < <(config_discover "$BASE_DIR")
+    log_header "REPOSITORIOS SIN REGISTRAR"
+    log_info "Directorio base: $BASE_DIR"
+    log_info "Sin registrar: ${#HALLAZGOS[@]}"
+    echo ""
+    for h in "${HALLAZGOS[@]}"; do
+        IFS='|' read -r h_nombre h_rama h_tipo h_estado <<< "$h"
+        if [[ "$h_estado" == "ok" ]]; then
+            printf '  %-40s %-14s %s\n' "$h_nombre" "$h_rama" "$h_tipo"
+        else
+            printf '  %-40s %-14s %s (HEAD no resuelve: revísalo antes de registrarlo)\n' "$h_nombre" "-" "$h_tipo"
+        fi
+    done
+    exit 0
+fi
 
 # Repos habilitados
 declare -a REPOS

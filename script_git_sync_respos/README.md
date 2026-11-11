@@ -52,6 +52,7 @@ Es el backend de las páginas Sincronizar, Repositorios y Reportes de Git Studio
 ```bash
 ./status.sh                                   # estado de todos los repos habilitados
 ./status.sh --days 30                         # con la actividad del último mes
+./status.sh --descubrir                       # los repos del directorio base que no están en el registro
 ./sync.sh --check                             # vista previa: qué se sincronizaría
 ./sync.sh -m "docs: actualizar índices"       # sincroniza todos los habilitados
 ./sync.sh -r "web,web/_pubs/axiomata" -m "docs: tema común"
@@ -76,6 +77,7 @@ Es el backend de las páginas Sincronizar, Repositorios y Reportes de Git Studio
 | opción | qué hace | por defecto |
 |---|---|---|
 | `--days N` | días de actividad reciente | `7` |
+| `--descubrir` | lista los repos del directorio base que no están en el registro (no escribe nada) | no |
 | `--config RUTA` | otro archivo de registro | `repos-config.yml` de esta carpeta |
 | `-h`, `--help` | ayuda | — |
 
@@ -109,6 +111,16 @@ con cuatro; sin comillas, anclas, listas en línea ni anidación; los comentario
 detrás de una entrada** (pasan a formar parte del nombre). `enabled: false` aparta el repo sin borrarlo.
 Una entrada sin `branch` o sin `enabled` toma `main` y `true`.
 
+**Lo que falta en el registro** (2026-11-10): `status.sh --descubrir` (y, en Git Studio, «Buscar repositorios sin
+registrar…», Ctrl+Alt+N, con el aviso del panel) recorre `base_directory` hasta tres niveles y lista las carpetas con
+`.git` que no están en él, con la rama que se registraría (`main` o `master` si existen; si no, la actual) y su
+estado. No entra en carpetas ocultas (`.git`, `.worktrees`, `.quarto`…) ni en `node_modules`, `_site`, `_freeze`,
+`site_libs`, `__pycache__` o `venv`; no sigue enlaces simbólicos; omite los worktrees (`.git` hacia `…/worktrees/…`)
+y marca los submódulos (`…/modules/…`); un `.git` cuyo HEAD no resuelve sale como dañado. La función es
+`config_discover` de `lib/config.sh`, la misma regla que `descubrir()` de `studio/git_app/services/config_service.py`
+(`tests/test_descubrir.py` comprueba que den lo mismo). La terminal solo lista; el alta, desde la GUI (marcando) o a
+mano. Un repo fuera de `base_directory` (como `~/.dotfiles`) no cabe en el registro.
+
 ## Estructura
 
 | archivo | qué hace |
@@ -126,11 +138,11 @@ Una entrada sin `branch` o sin `enabled` toma `main` y `true`.
 
 ## Límite honesto
 
-- **`repos-config.yml` no es el registro del workspace**: es el inventario propio de Git Studio, escrito a mano y
-  paralelo al manifiesto del workspace (`meta/workspace.yml`, fuera de este repo), con el que no coincide. Lo leen
-  `sync.sh`, `status.sh` y la GUI, y la GUI lo reescribe entero al añadir un repo o registrar uno clonado,
-  perdiendo los comentarios. Si debe generarse desde el manifiesto está por decidir: ver `estado.md`
-  §Por hacer.
+- **`repos-config.yml` no es el registro del workspace**: es el inventario propio de Git Studio, paralelo al
+  manifiesto del workspace (`meta/workspace.yml`, fuera de este repo), y no se genera desde él: lo que hay en el
+  disco y falta se descubre (`--descubrir`, arriba) y se registra a elección (decisión del autor, 2026-11-10). Lo
+  leen `sync.sh`, `status.sh` y la GUI, y la GUI lo reescribe entero al añadir, descubrir o registrar uno clonado,
+  perdiendo los comentarios (N-08 en `estado.md`).
 - **Un comentario va con un espacio antes** (« # …»): así se separa del valor; sin espacio («main#x») es parte de
   él. Un valor entre comillas se toma entero.
 - **`git add -A` sube todo** lo que el `.gitignore` de cada repo no excluya, con un solo mensaje para todos los
