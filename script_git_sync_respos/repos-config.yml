@@ -327,7 +327,7 @@ repositories:
     enabled: true
     group: Herramientas
 
-  - name: sistema-editorial
+  - name: estilos-visuales
     branch: main
     enabled: true
     group: Escritura
