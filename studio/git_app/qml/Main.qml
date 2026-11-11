@@ -71,6 +71,7 @@ VentanaBase {
             case "sincronizar_cli": dialogoLote.abrir("sincronizar", true, ventana.alcance()); break
             case "confirmar": ventana.verPestana(0); vistaCambios.confirmarCommit(); break
             case "configurar": dialogoConfigurar.abrir(); break
+            case "agrupar": dialogoGrupo.abrir(); break
             case "remotos": dialogoRemotos.abrir(); break
             case "rama_nueva": dialogoNombre.abrir("rama", ""); break
             case "etiqueta_nueva": dialogoNombre.abrir("etiqueta", ""); break
@@ -132,6 +133,7 @@ VentanaBase {
 
     // ------------------------------------------------------------------ el espacio
     QQC2.SplitView {
+        handle: Divisor {}
         anchors.fill: parent
         orientation: Qt.Horizontal
 
@@ -148,6 +150,7 @@ VentanaBase {
         }
 
         QQC2.SplitView {
+            handle: Divisor { vertical: true }
             QQC2.SplitView.fillWidth: true
             orientation: Qt.Vertical
 
@@ -236,6 +239,7 @@ VentanaBase {
     DialogoClonar { id: dialogoClonar }
     DialogoLote { id: dialogoLote }
     DialogoConfigurar { id: dialogoConfigurar }
+    DialogoGrupo { id: dialogoGrupo }
     DialogoRemotos { id: dialogoRemotos }
     DialogoDirectorio { id: dialogoDirectorio }
     DialogoNombre { id: dialogoNombre; espacio: ventana.espacio; ventana: ventana }

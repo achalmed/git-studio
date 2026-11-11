@@ -10,6 +10,7 @@ import org.kde.kirigami as Kirigami
 import GuiComun
 
 QQC2.SplitView {
+    handle: Divisor {}
     id: raiz
 
     property var espacio
@@ -52,6 +53,7 @@ QQC2.SplitView {
         QQC2.SplitView.minimumWidth: Kirigami.Units.gridUnit * 14
         spacing: 0
         QQC2.SplitView {
+            handle: Divisor { vertical: true }
             Layout.fillWidth: true
             Layout.fillHeight: true
             orientation: Qt.Vertical

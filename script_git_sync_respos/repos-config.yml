@@ -6,14 +6,13 @@
 #
 # FORMATO REQUERIDO (el parser es ligero, no es YAML genérico):
 #   - 'name' con exactamente 2 espacios + "- " antes
-#   - 'branch' y 'enabled' con exactamente 4 espacios antes
+#   - 'branch', 'enabled' y 'group' con exactamente 4 espacios antes
+#   - 'group' (opcional) solo agrupa en Git Studio; los scripts lo ignoran
 #   - No uses comillas, anchors, listas inline ni anidación adicional
 # =============================================================================
 
 # Directorio base donde están todos los repositorios (una carpeta por repo)
 base_directory: ~/Documents
-# Los pub_* son submódulos del hub (website-achalma/_pubs/*) desde 2026-09-06;
-# el nombre es la ruta relativa a base_directory.
 
 # Lista de repositorios a gestionar
 repositories:
@@ -21,99 +20,347 @@ repositories:
   - name: web/_pubs/actus-mercator
     branch: main
     enabled: true
+    group: Blogs (pubs)
 
   - name: web/_pubs/aequilibria
     branch: main
     enabled: true
+    group: Blogs (pubs)
 
   - name: web/_pubs/axiomata
     branch: main
     enabled: true
+    group: Blogs (pubs)
 
   - name: web/_pubs/chaska
     branch: main
     enabled: true
+    group: Blogs (pubs)
 
   - name: web/_pubs/dialectica-y-mercado
     branch: main
     enabled: true
+    group: Blogs (pubs)
 
   - name: web/_pubs/epsilon-y-beta
     branch: main
     enabled: true
+    group: Blogs (pubs)
 
   - name: web/_pubs/methodica
     branch: main
     enabled: true
+    group: Blogs (pubs)
 
   - name: web/_pubs/numerus-scriptum
     branch: main
     enabled: true
+    group: Blogs (pubs)
 
   - name: web/_pubs/optimums
     branch: main
     enabled: true
+    group: Blogs (pubs)
 
   - name: web/_pubs/pecunia-fluxus
     branch: main
     enabled: true
+    group: Blogs (pubs)
 
   - name: web/_pubs/propaedeutica
     branch: main
     enabled: true
+    group: Blogs (pubs)
 
   - name: simuladores
     branch: main
     enabled: true
+    group: Datos e investigación
 
   - name: web/_pubs/res-publica
     branch: main
     enabled: true
+    group: Blogs (pubs)
 
   - name: web
     branch: main
     enabled: true
+    group: Web
 
   - name: scripts_for_zotero
     branch: main
     enabled: true
+    group: Biblioteca
 
   - name: raphi
     branch: main
     enabled: true
+    group: Herramientas
 
   - name: scripts-linux
     branch: main
     enabled: true
+    group: Herramientas
 
   - name: latex-studio
     branch: main
     enabled: true
+    group: Escritura
 
   - name: biblioteca-studio
     branch: main
     enabled: true
-
+    group: Biblioteca
 
   - name: prompts
     branch: main
     enabled: true
+    group: Gobierno e IA
 
-  - name: docencia/contenido            # M6 (2026-09-15): submódulo único de contenido (repo Academic_Class); sustituye a las 23 áreas
+  - name: docencia/contenido
     branch: main
     enabled: true
+    group: Docencia
+
   - name: docencia
     branch: main
     enabled: true
-
+    group: Docencia
 
   - name: quarto-studio
     branch: main
     enabled: true
+    group: Web
 
   - name: escritura
     branch: main
     enabled: true
+    group: Escritura
+
+  - name: 11 Book
+    branch: main
+    enabled: true
+    group: Docencia
+
+  - name: awana
+    branch: main
+    enabled: true
+    group: Plataforma Qillqa
+
+  - name: bookmarks
+    branch: main
+    enabled: true
+    group: Herramientas
+
+  - name: bot-whatsapp
+    branch: main
+    enabled: true
+    group: Despacho
+
+  - name: core
+    branch: main
+    enabled: true
+    group: Gobierno e IA
+
+  - name: cv
+    branch: master
+    enabled: true
+    group: Personal
+
+  - name: datafw
+    branch: main
+    enabled: true
+    group: Datos e investigación
+
+  - name: despacho
+    branch: main
+    enabled: true
+    group: Despacho
+
+  - name: divulgacion
+    branch: main
+    enabled: true
+    group: Web
+
+  - name: docencia/registro
+    branch: main
+    enabled: true
+    group: Docencia
+
+  - name: filesystem-studio
+    branch: main
+    enabled: true
+    group: Herramientas
+
+  - name: git-studio
+    branch: main
+    enabled: true
+    group: Herramientas
+
+  - name: gui-comun
+    branch: main
+    enabled: true
+    group: Herramientas
+
+  - name: herramientas-personales
+    branch: main
+    enabled: true
+    group: Personal
+
+  - name: huella-studio
+    branch: main
+    enabled: true
+    group: Personal
+
+  - name: identidad-visual
+    branch: main
+    enabled: true
+    group: Despacho
+
+  - name: job-hunter-pro
+    branch: main
+    enabled: true
+    group: Personal
+
+  - name: kuyuy
+    branch: main
+    enabled: true
+    group: Plataforma Qillqa
+
+  - name: lliphi
+    branch: main
+    enabled: true
+    group: Herramientas
+
+  - name: meta
+    branch: main
+    enabled: true
+    group: Gobierno e IA
+
+  - name: minka
+    branch: main
+    enabled: true
+    group: Plataforma Qillqa
+
+  - name: obsidian-captura
+    branch: main
+    enabled: true
+    group: Obsidian
+
+  - name: obsidian-formatear-markdown
+    branch: main
+    enabled: true
+    group: Obsidian
+
+  - name: obsidian-lliphi
+    branch: main
+    enabled: true
+    group: Obsidian
+
+  - name: obsidian-notas-tipadas
+    branch: main
+    enabled: true
+    group: Obsidian
+
+  - name: obsidian-omitir-carpetas
+    branch: main
+    enabled: true
+    group: Obsidian
+
+  - name: obsidian-super-productivity
+    branch: main
+    enabled: true
+    group: Obsidian
+
+  - name: obsidian-tableros
+    branch: main
+    enabled: true
+    group: Obsidian
+
+  - name: obsidian-tema-de-iconos
+    branch: main
+    enabled: true
+    group: Obsidian
+
+  - name: punku
+    branch: main
+    enabled: true
+    group: Plataforma Qillqa
+
+  - name: qhawana
+    branch: main
+    enabled: true
+    group: Plataforma Qillqa
+
+  - name: qillqa
+    branch: main
+    enabled: true
+    group: Plataforma Qillqa
+
+  - name: qillqasqa
+    branch: main
+    enabled: true
+    group: Plataforma Qillqa
+
+  - name: radio
+    branch: main
+    enabled: true
+    group: Despacho
+
+  - name: rikchay
+    branch: main
+    enabled: true
+    group: Plataforma Qillqa
+
+  - name: rimay
+    branch: main
+    enabled: true
+    group: Plataforma Qillqa
+
+  - name: ruray
+    branch: main
+    enabled: true
+    group: Plataforma Qillqa
+
+  - name: scripts_for_facebook
+    branch: main
+    enabled: true
+    group: Herramientas
+
+  - name: sistema-editorial
+    branch: main
+    enabled: true
+    group: Escritura
+
+  - name: tiqsi
+    branch: main
+    enabled: true
+    group: Plataforma Qillqa
+
+  - name: tullpu
+    branch: main
+    enabled: true
+    group: Plataforma Qillqa
+
+  - name: unancha
+    branch: main
+    enabled: true
+    group: Plataforma Qillqa
+
+  - name: wayra
+    branch: main
+    enabled: true
+    group: Plataforma Qillqa
+
+  - name: yachay
+    branch: main
+    enabled: true
+    group: Plataforma Qillqa
+
+  - name: yupay
+    branch: main
+    enabled: true
+    group: Plataforma Qillqa
 
 # Mensaje de commit por defecto cuando no se pasa -m
 default_commit_message: "update: sincronización automática de contenidos"

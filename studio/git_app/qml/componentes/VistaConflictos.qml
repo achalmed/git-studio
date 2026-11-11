@@ -69,6 +69,7 @@ ColumnLayout {
     }
 
     QQC2.SplitView {
+        handle: Divisor {}
         Layout.fillWidth: true
         Layout.fillHeight: true
         orientation: Qt.Horizontal
@@ -109,6 +110,7 @@ ColumnLayout {
                 }
             }
             QQC2.SplitView {
+                handle: Divisor { vertical: true }
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 orientation: Qt.Vertical

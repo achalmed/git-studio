@@ -1,6 +1,9 @@
 // VistaHistorial — el historial como protagonista (GitKraken, Sublime Merge): el grafo de carriles de todas las ramas
 // con las referencias (HEAD, ramas, etiquetas) sobre cada commit; abajo, el commit elegido (autor, fecha, mensaje), sus
 // archivos y la diferencia lado a lado. Ctrl+clic en otro commit compara los dos (la comparación de estados).
+// 2026-11-10: un clic elige (antes la fila se rehacía en bucle y el primer clic se perdía); ↑ ↓ Re Pág Av Pág Inicio Fin
+// recorren; si la lista se rehace, vuelve al commit elegido; el mensaje largo tiene su propio desplazamiento y no tapa
+// los archivos; las divisiones se ven (Divisor).
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls as QQC2
@@ -25,6 +28,7 @@ QQC2.SplitView {
                           () => espacio.cherryPick(hash))
     }
     orientation: Qt.Vertical
+    handle: Divisor { vertical: true }
 
     function elegir(hash, comparar) {
         if (comparar && raiz.elegido && hash !== raiz.elegido) { raiz.comparado = hash; espacio.compararCon(hash); return }
@@ -41,12 +45,33 @@ QQC2.SplitView {
         spacing: 0
         model: raiz.espacio.historial
         currentIndex: -1
-        keyNavigationEnabled: true
+        keyNavigationEnabled: false          // las flechas eligen (mover), no solo mueven la fila actual
         activeFocusOnTab: true
         boundsBehavior: Flickable.StopAtBounds
         QQC2.ScrollBar.vertical: QQC2.ScrollBar {}
         Accessible.name: "Historial de commits"
-        onCurrentIndexChanged: if (currentItem) raiz.elegir(currentItem.hash, false)
+        function mover(paso) {
+            if (count === 0) return
+            const i = Math.max(0, Math.min(count - 1, (currentIndex < 0 ? -1 : currentIndex) + paso))
+            currentIndex = i
+            positionViewAtIndex(i, ListView.Contain)
+            const c = raiz.espacio.historial.fila(i)
+            if (c.hash) raiz.elegir(c.hash, false)
+        }
+        Keys.onUpPressed: mover(-1)
+        Keys.onDownPressed: mover(1)
+        Keys.onPressed: evento => {
+            const pagina = Math.max(1, Math.floor(height / (Kirigami.Units.gridUnit * 1.6)) - 1)
+            if (evento.key === Qt.Key_PageDown) { mover(pagina); evento.accepted = true }
+            else if (evento.key === Qt.Key_PageUp) { mover(-pagina); evento.accepted = true }
+            else if (evento.key === Qt.Key_Home) { mover(-count); evento.accepted = true }
+            else if (evento.key === Qt.Key_End) { mover(count); evento.accepted = true }
+        }
+        // la lista se rehízo (un commit nuevo, otra rama): la fila actual vuelve al commit elegido, sin elegir otro
+        Connections {
+            target: raiz.espacio
+            function onHistorialCambiado() { lista.currentIndex = raiz.elegido ? raiz.espacio.indiceDeCommit(raiz.elegido) : -1 }
+        }
         footer: QQC2.ToolButton {
             visible: raiz.espacio.estado.masHistorial === true
             width: lista.width
@@ -72,15 +97,22 @@ QQC2.SplitView {
             height: Kirigami.Units.gridUnit * 1.6
             padding: 0
             highlighted: hash === raiz.elegido || hash === raiz.comparado
-            TapHandler {
-                onTapped: (punto, boton) => {
+            // un MouseArea encima: el ItemDelegate se quedaba con la pulsación y el TapHandler a veces no la veía
+            MouseArea {
+                anchors.fill: parent
+                z: 1
+                acceptedButtons: Qt.LeftButton | Qt.RightButton
+                onClicked: raton => {
                     lista.forceActiveFocus()
-                    if (punto.modifiers & Qt.ControlModifier) { raiz.elegir(fila.hash, true); return }
-                    if (lista.currentIndex === fila.index) raiz.elegir(fila.hash, false)
-                    else lista.currentIndex = fila.index
+                    if (raton.button === Qt.RightButton) {
+                        menuCommit.hash = fila.hash; menuCommit.corto = fila.corto; menuCommit.resumen = fila.resumen; menuCommit.popup()
+                        return
+                    }
+                    if (raton.modifiers & Qt.ControlModifier) { raiz.elegir(fila.hash, true); return }
+                    lista.currentIndex = fila.index
+                    raiz.elegir(fila.hash, false)
                 }
             }
-            TapHandler { acceptedButtons: Qt.RightButton; onTapped: { menuCommit.hash = fila.hash; menuCommit.corto = fila.corto; menuCommit.resumen = fila.resumen; menuCommit.popup() } }
             Accessible.name: corto + " " + resumen + " · " + autor + " · " + hace
             // el grafo ocupa la fila entera de arriba abajo (fuera del relleno del delegado): así los carriles se tocan
             GrafoFila {
@@ -140,51 +172,89 @@ QQC2.SplitView {
         QQC2.SplitView.preferredHeight: Kirigami.Units.gridUnit * 16
         QQC2.SplitView.minimumHeight: Kirigami.Units.gridUnit * 8
         orientation: Qt.Horizontal
+        handle: Divisor {}
         visible: raiz.elegido !== ""
 
-        ColumnLayout {
+        // el mensaje arriba (con su desplazamiento) y los archivos abajo, con una división que se arrastra
+        QQC2.SplitView {
+            id: columnaCommit
             QQC2.SplitView.preferredWidth: Kirigami.Units.gridUnit * 20
             QQC2.SplitView.minimumWidth: Kirigami.Units.gridUnit * 12
-            spacing: Kirigami.Units.smallSpacing
+            orientation: Qt.Vertical
+            handle: Divisor { vertical: true }
             readonly property var c: raiz.espacio.commit
-            Kirigami.InlineMessage {
-                Layout.fillWidth: true
-                visible: (parent.c.comparando || "") !== ""
-                type: Kirigami.MessageType.Information
-                text: "Comparando " + (parent.c.comparando || "") + " → " + (parent.c.corto || "") + " (Ctrl+clic en otro commit cambia la comparación)"
-                actions: [Kirigami.Action { text: "Volver al commit"; icon.name: "go-previous"; onTriggered: raiz.elegir(raiz.elegido, false) }]
-            }
-            Kirigami.Heading { level: 4; text: parent.c.resumen || ""; wrapMode: Text.WordWrap; Layout.fillWidth: true; Layout.leftMargin: Kirigami.Units.smallSpacing }
-            QQC2.Label {
-                text: (parent.c.autor || "") + " · " + (parent.c.fecha || "") + " · " + (parent.c.corto || "")
-                color: Kirigami.Theme.disabledTextColor; font: Kirigami.Theme.smallFont; wrapMode: Text.WordWrap
-                Layout.fillWidth: true; Layout.leftMargin: Kirigami.Units.smallSpacing
-            }
-            QQC2.Label { visible: text !== ""; text: parent.c.cuerpo || ""; wrapMode: Text.WordWrap; Layout.fillWidth: true; Layout.leftMargin: Kirigami.Units.smallSpacing; textFormat: Text.PlainText }
-            Kirigami.ListSectionHeader { Layout.fillWidth: true; text: "Archivos (" + raiz.espacio.archivosCommit.filas + ")" }
-            ListView {
-                id: archivos
-                Layout.fillWidth: true
-                Layout.fillHeight: true
+
+            QQC2.ScrollView {
+                id: mensaje
+                QQC2.SplitView.preferredHeight: Math.min(textoMensaje.implicitHeight + Kirigami.Units.smallSpacing * 2, columnaCommit.height * 0.45)
+                QQC2.SplitView.minimumHeight: Kirigami.Units.gridUnit * 3
+                contentWidth: availableWidth
                 clip: true
-                model: raiz.espacio.archivosCommit
-                QQC2.ScrollBar.vertical: QQC2.ScrollBar {}
-                Accessible.name: "Archivos del commit"
-                delegate: QQC2.ItemDelegate {
-                    required property string tipo
-                    required property string ruta
-                    required property string nombre
-                    required property string carpeta
-                    width: ListView.view.width
-                    highlighted: ruta === raiz.espacio.diferenciaCommit.ruta
-                    onClicked: raiz.espacio.verArchivoCommit(ruta)
-                    TapHandler { acceptedButtons: Qt.RightButton; onTapped: { menuArchivoCommit.ruta = parent.ruta; menuArchivoCommit.tipo = parent.tipo; menuArchivoCommit.popup() } }
-                    Accessible.name: tipo + " " + ruta
-                    contentItem: RowLayout {
-                        QQC2.Label { text: parent.parent.tipo; font.family: Kirigami.Theme.fixedWidthFont.family; font.bold: true; Layout.preferredWidth: Kirigami.Units.gridUnit
-                                     color: parent.parent.tipo === "A" ? Kirigami.Theme.positiveTextColor : parent.parent.tipo === "D" ? Kirigami.Theme.negativeTextColor : Kirigami.Theme.neutralTextColor }
-                        QQC2.Label { text: parent.parent.nombre; elide: Text.ElideMiddle; Layout.fillWidth: true }
-                        QQC2.Label { text: parent.parent.carpeta; elide: Text.ElideLeft; color: Kirigami.Theme.disabledTextColor; font: Kirigami.Theme.smallFont; Layout.maximumWidth: Kirigami.Units.gridUnit * 7 }
+
+                ColumnLayout {
+                    id: textoMensaje
+                    width: mensaje.availableWidth
+                    spacing: Kirigami.Units.smallSpacing
+                    readonly property var c: columnaCommit.c
+                    Kirigami.InlineMessage {
+                        Layout.fillWidth: true
+                        visible: (textoMensaje.c.comparando || "") !== ""
+                        type: Kirigami.MessageType.Information
+                        text: "Comparando " + (textoMensaje.c.comparando || "") + " → " + (textoMensaje.c.corto || "") + " (Ctrl+clic en otro commit cambia la comparación)"
+                        actions: [Kirigami.Action { text: "Volver al commit"; icon.name: "go-previous"; onTriggered: raiz.elegir(raiz.elegido, false) }]
+                    }
+                    Kirigami.Heading {
+                        level: 4; text: textoMensaje.c.resumen || ""; wrapMode: Text.WordWrap
+                        Layout.fillWidth: true; Layout.leftMargin: Kirigami.Units.smallSpacing; Layout.rightMargin: Kirigami.Units.smallSpacing
+                    }
+                    QQC2.Label {
+                        text: (textoMensaje.c.autor || "") + " · " + (textoMensaje.c.fecha || "") + " · " + (textoMensaje.c.corto || "")
+                        color: Kirigami.Theme.disabledTextColor; font: Kirigami.Theme.smallFont; wrapMode: Text.WordWrap
+                        Layout.fillWidth: true; Layout.leftMargin: Kirigami.Units.smallSpacing
+                    }
+                    QQC2.Label {
+                        visible: text !== ""; text: textoMensaje.c.cuerpo || ""; wrapMode: Text.WordWrap; textFormat: Text.PlainText
+                        Layout.fillWidth: true; Layout.leftMargin: Kirigami.Units.smallSpacing; Layout.rightMargin: Kirigami.Units.smallSpacing
+                        Layout.bottomMargin: Kirigami.Units.smallSpacing
+                    }
+                }
+            }
+
+            ColumnLayout {
+                spacing: 0
+                QQC2.SplitView.fillHeight: true
+                QQC2.SplitView.minimumHeight: Kirigami.Units.gridUnit * 4
+                Kirigami.ListSectionHeader { Layout.fillWidth: true; text: "Archivos (" + raiz.espacio.archivosCommit.filas + ")" }
+                ListView {
+                    id: archivos
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    clip: true
+                    model: raiz.espacio.archivosCommit
+                    QQC2.ScrollBar.vertical: QQC2.ScrollBar {}
+                    Accessible.name: "Archivos del commit"
+                    delegate: QQC2.ItemDelegate {
+                        id: archivo
+                        required property string tipo
+                        required property string ruta
+                        required property string nombre
+                        required property string carpeta
+                        width: ListView.view.width
+                        highlighted: ruta === raiz.espacio.diferenciaCommit.ruta
+                        onClicked: raiz.espacio.verArchivoCommit(ruta)
+                        TapHandler { acceptedButtons: Qt.RightButton; onTapped: { menuArchivoCommit.ruta = archivo.ruta; menuArchivoCommit.tipo = archivo.tipo; menuArchivoCommit.popup() } }
+                        Accessible.name: tipo + " " + ruta
+                        QQC2.ToolTip.text: ruta
+                        QQC2.ToolTip.visible: hovered
+                        QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
+                        contentItem: RowLayout {
+                            QQC2.Label {
+                                text: archivo.tipo; font.family: Kirigami.Theme.fixedWidthFont.family; font.bold: true; Layout.preferredWidth: Kirigami.Units.gridUnit
+                                color: archivo.tipo === "A" ? Kirigami.Theme.positiveTextColor : archivo.tipo === "D" ? Kirigami.Theme.negativeTextColor : Kirigami.Theme.neutralTextColor
+                            }
+                            QQC2.Label { text: archivo.nombre; elide: Text.ElideMiddle; Layout.fillWidth: true }
+                            QQC2.Label { text: archivo.carpeta; elide: Text.ElideLeft; color: Kirigami.Theme.disabledTextColor; font: Kirigami.Theme.smallFont; Layout.maximumWidth: Kirigami.Units.gridUnit * 7 }
+                        }
                     }
                 }
             }

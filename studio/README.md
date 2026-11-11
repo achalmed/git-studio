@@ -35,7 +35,8 @@ propios: el esquema, las fuentes y los iconos son los del escritorio.
 | región | qué hay |
 |---|---|
 | menú | Archivo · Editar · Ver · Repositorio · Rama · Herramientas · Ajustes · Ayuda: todas las órdenes con sus atajos |
-| repositorios (F9) | búsqueda (Ctrl+F), filtros por estado con contador, los repos por grupo con su emblema, rama, cambios y ↑↓; «Panorama de todos» (Ctrl+0); añadir (Ctrl+N) y clonar (Ctrl+Mayús+N); un aviso cuando hay repos en el directorio base que no están en el registro, que abre «Buscar repositorios sin registrar…» (Ctrl+Alt+N) |
+| repositorios (F9) | búsqueda (Ctrl+F), filtros por estado con contador, los repos por grupo con su emblema, rama, cambios y ↑↓; «Panorama de todos» (Ctrl+0); añadir (Ctrl+N) y clonar (Ctrl+Mayús+N); los grupos del registro (`group:`, o la carpeta si no lo hay) plegables con su contador y el
+menú del botón derecho; un aviso cuando hay repos en el directorio base que no están en el registro, que abre «Buscar repositorios sin registrar…» (Ctrl+Alt+N) |
 | cabecera del repo | nombre y ruta, rama actual (menú para cambiar), remoto que sigue, «fusión en curso»; Traer (Ctrl+Mayús+F), Obtener ↓n (Ctrl+Mayús+L), Enviar ↑n (Ctrl+Mayús+P), Sincronizar (Ctrl+Mayús+S), Dolphin, terminal (Mayús+F4) |
 | Cambios (Ctrl+1) | no preparados y preparados por archivo (botón, Intro; Supr descarta), por trozo y **por líneas sueltas** (clic en una línea cambiada; Ctrl suma, Mayús un rango; la barra prepara, quita o descarta solo esas), la diferencia lado a lado, el commit: resumen (guía 50), descripción, «Modificar el último commit», Confirmar (Ctrl+Intro); la **autoría** del archivo (Ctrl+Alt+B) |
 | Historial (Ctrl+2) | el grafo de carriles de todas las ramas con HEAD, ramas y etiquetas sobre cada commit; el commit elegido con sus archivos y su diferencia; Ctrl+clic en otro compara los dos; crear rama o etiqueta en un commit; **cherry-pick** a la rama actual (clic derecho, confirmado); la autoría de un archivo en ese commit |
@@ -56,7 +57,7 @@ obtener, enviar y sincronizar **con previsualización** (el plan por repositorio
 salta y por qué; enviar verifica después que no quede nada por enviar), sincronizar con mensaje, «solo verificar», «sin
 pull» o el `sync.sh` original, preparar y quitar por archivo y por trozo, descartar (confirmado; un archivo nuevo va a
 la papelera), confirmar y modificar el último commit, ramas y etiquetas, resolver conflictos, administrar remotos,
-añadir, configurar, activar o desactivar y quitar repositorios del registro (confirmado), descubrir los del
+añadir, configurar, poner en un grupo, activar o desactivar y quitar repositorios del registro (confirmado), descubrir los del
 directorio base que faltan en él y registrar los marcados (o ignorarlos), clonar desde GitHub,
 informes de estado en Markdown o CSV y estadísticas de actividad, y las preferencias. Los errores de git se presentan
 con su causa probable, el recurso y qué hacer (el detalle, desplegable; la salida, íntegra en F4).

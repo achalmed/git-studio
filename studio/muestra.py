@@ -145,6 +145,8 @@ def crear(base: Path) -> Path:
     lineas = [f"base_directory: {docs}", "repositories:"]
     for n in nombres:
         lineas += [f"  - name: {n}", "    branch: main", f"    enabled: {'false' if n == 'datos-encuestas' else 'true'}"]
+        if n in ("tesis-economia", "datos-encuestas"):          # 2026-11-10: un grupo del registro (los demás, por carpeta)
+            lineas.append("    group: Investigación")
     lineas.append('default_commit_message: "chore: sincronización"')
     config = base / "repos-config.yml"
     config.write_text("\n".join(lineas) + "\n", encoding="utf-8")

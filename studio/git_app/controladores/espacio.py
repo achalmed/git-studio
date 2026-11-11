@@ -45,6 +45,14 @@ def _archivo(e: dict) -> dict:
             "preparado": e["preparado"], "nombre": nombre, "carpeta": carpeta}
 
 
+
+def _poner(modelo, filas: list[dict]) -> None:
+    """2026-11-10: rehace la lista solo si cambió: una relectura igual no recrea las filas (la vista no parpadea ni
+    pierde el desplazamiento, la fila actual ni el clic que estaba en curso)."""
+    if modelo.todas() != filas:
+        modelo.poner(filas)
+
+
 class Diferencia(QObject):
     """La diferencia de un archivo, lista para la vista lado a lado (una para Cambios, otra para Historial)."""
 
@@ -252,14 +260,14 @@ class Espacio(QObject):
         if ruta != self._ruta:
             return
         entradas = d["entradas"]
-        self._no_preparados.poner([_archivo(e) for e in entradas if not e["preparado"] and not e["conflicto"]])
-        self._preparados.poner([_archivo(e) for e in entradas if e["preparado"]])
-        self._conflictos.poner([_archivo(e) for e in entradas if e["conflicto"]])
-        self._ramas.poner(d["ramas"])
-        self._guardados.poner(d.get("guardados", []))
+        _poner(self._no_preparados, [_archivo(e) for e in entradas if not e["preparado"] and not e["conflicto"]])
+        _poner(self._preparados, [_archivo(e) for e in entradas if e["preparado"]])
+        _poner(self._conflictos, [_archivo(e) for e in entradas if e["conflicto"]])
+        _poner(self._ramas, d["ramas"])
+        _poner(self._guardados, d.get("guardados", []))
         if self._guardado and not any(g["ref"] == self._guardado for g in d.get("guardados", [])):
             self.elegirGuardado("")
-        self._historial.poner([{"hash": c["hash"], "corto": c["corto"], "resumen": c["resumen"], "autor": c["autor"],
+        _poner(self._historial, [{"hash": c["hash"], "corto": c["corto"], "resumen": c["resumen"], "autor": c["autor"],
                                 "hace": git_service.relativo(c["marca"]), "refs": c["refs"], "columna": c["columna"],
                                 "segmentos": c["segmentos"], "colores": c["colores"], "carriles": c["carriles"],
                                 "cabeza": any(r.startswith("HEAD") for r in c["refs"])} for c in d["commits"]])
@@ -478,6 +486,11 @@ class Espacio(QObject):
         self._commit = git_service.commit_info(self._ruta, hash_)
         self._comparar = ""
         self._poner_archivos_commit()
+
+    @Slot(str, result=int)
+    def indiceDeCommit(self, hash_: str) -> int:
+        """La fila del historial de ese commit (−1 si no está): la vista vuelve a él cuando la lista se rehace."""
+        return next((i for i, c in enumerate(self._historial.todas()) if c["hash"] == hash_), -1)
 
     @Slot(str)
     def compararCon(self, otro: str) -> None:

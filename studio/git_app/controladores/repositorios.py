@@ -128,6 +128,8 @@ class Repositorios(QObject):
 
     @Slot(int, bool)
     def marcarHallazgo(self, indice: int, valor: bool) -> None:
+        if valor and not self._hallazgos.fila(indice).get("valido"):
+            return                                          # un dañado no se marca (no tiene commits que sincronizar)
         self._hallazgos.actualizar(indice, marcado=bool(valor))
         self.descubiertoCambiado.emit()
 
@@ -141,7 +143,7 @@ class Repositorios(QObject):
     @Slot(result=int)
     def registrarHallazgos(self) -> int:
         """Alta de los marcados en una sola escritura de repos-config.yml; devuelve cuántos."""
-        marcados = [h for h in self._hallazgos.todas() if h["marcado"]]
+        marcados = [h for h in self._hallazgos.todas() if h["marcado"] and h["valido"]]     # un dañado no se registra
         nuevos = [h for h in marcados if not self.config.find(h["nombre"])]
         if not nuevos:
             return 0
@@ -151,6 +153,7 @@ class Repositorios(QObject):
             self.settings.set_discover_ignored([n for n in self.settings.discover_ignored() if n not in ignorados])
         self._hallazgos.poner([h for h in self._hallazgos.todas() if h not in nuevos])
         self.descubiertoCambiado.emit()
+        self.reanalizar([h["nombre"] for h in nuevos])      # 2026-11-10: sin esto quedaban «sin analizar» (?) hasta F5
         return len(nuevos)
 
     @Slot(result=int)
@@ -184,7 +187,7 @@ class Repositorios(QObject):
             filas.append(fila_de(r.name, self.config.repo_path(r.name), r.branch, r.enabled, self._estados.get(r.name),
                                  conflictos=e.get("conflictos", 0), actividad=e.get("actividad", ""),
                                  remoto=e.get("remoto", ""), upstream=e.get("upstream", ""),
-                                 sin_seguimiento=e.get("sin_seguimiento", 0)))
+                                 sin_seguimiento=e.get("sin_seguimiento", 0), grupo=r.group))
         # por grupo (la raíz primero) y nombre: el panel de repositorios los muestra por secciones contiguas
         filas.sort(key=lambda f: (f["grupo"] != "(raíz)", f["grupo"].lower(), f["nombre"].lower()))
         self.modelo.poner(filas)
@@ -236,14 +239,30 @@ class Repositorios(QObject):
         if cambiados:
             self._guardar("activar/desactivar " + ", ".join(cambiados))
 
-    @Slot(str, str, bool, result=str)
-    def configurar(self, nombre: str, rama: str, habilitado: bool) -> str:
+    @Slot(str, str, bool, str, result=str)
+    def configurar(self, nombre: str, rama: str, habilitado: bool, grupo: str = "") -> str:
         e = self.config.find(nombre)
         if not e:
             return f"«{nombre}» no está en el registro."
-        e.branch, e.enabled = (rama.strip() or "main"), bool(habilitado)
+        e.branch, e.enabled, e.group = (rama.strip() or "main"), bool(habilitado), grupo.strip()
         self._guardar(f"configuración de {nombre}")
         return ""
+
+    @Slot(str, result=int)
+    def agruparSeleccion(self, grupo: str) -> int:
+        """2026-11-10: pone el mismo grupo a la selección (o al actual); vacío lo quita. Una sola escritura."""
+        nombres = self._seleccion or ([self._actual] if self._actual else [])
+        entradas = [e for e in (self.config.find(n) for n in nombres) if e]
+        for e in entradas:
+            e.group = grupo.strip()
+        if entradas:
+            self._guardar(f"grupo «{grupo.strip() or '(sin grupo)'}» para {len(entradas)}")
+        return len(entradas)
+
+    @Property("QVariantList", notify=cambiado)
+    def gruposRegistro(self) -> list:
+        """Los grupos que ya usa el registro (para elegir uno al configurar)."""
+        return sorted({r.group for r in self.config.repos if r.group}, key=str.lower)
 
     @Slot(str, result=str)
     def fijarDirectorioBase(self, ruta: str) -> str:

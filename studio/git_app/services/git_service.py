@@ -13,6 +13,7 @@ invocar git directamente.
 """
 
 import shutil
+import os
 import subprocess
 from dataclasses import dataclass
 
@@ -21,6 +22,15 @@ from dataclasses import dataclass
 class GitResult:
     ok: bool
     output: str = ""
+
+
+def _entorno() -> dict:
+    """2026-11-10: las lecturas no toman bloqueos opcionales (GIT_OPTIONAL_LOCKS=0, git ≥ 2.15, pensado para las
+    interfaces): `git status` ya no reescribe `.git/index` ni crea `index.lock` al refrescarlo. Sin esto, cada lectura
+    tocaba `.git`, el vigilante del repo abierto lo veía y volvía a leer: el historial se rehacía en bucle (25 veces en
+    10 s en un repo con cambios), parpadeaba y perdía el clic. Las escrituras (add, commit…) no cambian: sus bloqueos
+    no son opcionales."""
+    return dict(os.environ, GIT_OPTIONAL_LOCKS="0")
 
 
 def _run(path: str | None, *args: str, timeout: int = 300) -> GitResult:
@@ -32,7 +42,7 @@ def _run(path: str | None, *args: str, timeout: int = 300) -> GitResult:
     try:
         proc = subprocess.run(
             argv, capture_output=True, text=True, errors="replace",
-            timeout=timeout)
+            timeout=timeout, env=_entorno())
     except (OSError, subprocess.TimeoutExpired) as exc:
         return GitResult(False, str(exc))
     output = (proc.stdout + proc.stderr).strip()
@@ -317,7 +327,7 @@ def last_commit_relative(path: str) -> str:
 def _salida(path: str, *args: str, entrada: str | None = None, timeout: int = 120) -> tuple[bool, str, str]:
     """git -C path args… → (ok, stdout, stderr), sin mezclar; `entrada` va a la entrada estándar (un parche)."""
     try:
-        proc = subprocess.run(["git", "-C", path, *args], input=entrada, capture_output=True, text=True,
+        proc = subprocess.run(["git", "-C", path, *args], input=entrada, capture_output=True, text=True, env=_entorno(),
                               errors="replace", timeout=timeout)
     except (OSError, subprocess.TimeoutExpired) as exc:
         return False, "", str(exc)

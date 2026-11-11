@@ -9,6 +9,7 @@ import org.kde.kirigami as Kirigami
 import GuiComun
 
 QQC2.SplitView {
+    handle: Divisor {}
     id: raiz
 
     property var espacio

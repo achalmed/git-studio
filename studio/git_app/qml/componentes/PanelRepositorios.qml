@@ -1,10 +1,14 @@
 // PanelRepositorios — los repositorios del registro, como la barra lateral de Fork: búsqueda, filtros por estado con
 // su contador, cada repo con el emblema de su estado (los de Dolphin), su rama, lo que va por delante y por detrás y
 // los cambios; agrupados por carpeta. Arriba, «Panorama»: todos en una tabla para operar por lotes.
+// 2026-11-10: los grupos son los del registro (`group:`; si no, la carpeta), con su contador, y se pliegan con un clic
+// (se recuerda); el botón derecho sobre un repo abre sus acciones (configurar, poner en un grupo, quitar…).
 import QtQuick
+import QtCore
 import QtQuick.Layouts
 import QtQuick.Controls as QQC2
 import org.kde.kirigami as Kirigami
+import GuiComun
 
 ColumnLayout {
     id: raiz
@@ -17,6 +21,20 @@ ColumnLayout {
     spacing: 0
 
     function enfocar() { buscar.forceActiveFocus(); buscar.selectAll() }
+
+    // los grupos plegados, por nombre (se guardan entre sesiones)
+    Settings { id: ajustesPanel; category: "PanelRepositorios"; property string plegados: "{}" }
+    property var plegados: { try { return JSON.parse(ajustesPanel.plegados) } catch (e) { return {} } }
+    function plegar(grupo) {
+        const p = Object.assign({}, plegados)
+        if (p[grupo]) delete p[grupo]; else p[grupo] = true
+        ajustesPanel.plegados = JSON.stringify(p)
+    }
+    readonly property var contadores: {
+        const m = {}
+        for (const g of raiz.repos.grupos) m[g.texto] = g.contador
+        return m
+    }
 
     Kirigami.SearchField {
         id: buscar
@@ -82,10 +100,24 @@ ColumnLayout {
         Accessible.name: "Repositorios"
         section.property: "grupo"
         section.criteria: ViewSection.FullString
-        section.delegate: Kirigami.ListSectionHeader {
+        section.delegate: QQC2.ItemDelegate {
+            id: seccion
             required property string section
+            readonly property bool plegado: raiz.plegados[section] === true
             width: ListView.view.width
-            text: section
+            topPadding: Kirigami.Units.smallSpacing
+            bottomPadding: Kirigami.Units.smallSpacing
+            onClicked: raiz.plegar(section)
+            Accessible.name: section + ", " + (raiz.contadores[section] || 0) + " repositorios, " + (plegado ? "plegado" : "desplegado")
+            QQC2.ToolTip.text: plegado ? "Desplegar el grupo" : "Plegar el grupo"
+            QQC2.ToolTip.visible: hovered
+            QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay * 2
+            contentItem: RowLayout {
+                spacing: Kirigami.Units.smallSpacing
+                Kirigami.Icon { source: seccion.plegado ? "arrow-right" : "arrow-down"; implicitWidth: Kirigami.Units.iconSizes.small; implicitHeight: implicitWidth; color: Kirigami.Theme.disabledTextColor; isMask: true }
+                QQC2.Label { text: seccion.section; font.bold: true; elide: Text.ElideRight; Layout.fillWidth: true; color: Kirigami.Theme.disabledTextColor }
+                QQC2.Label { text: raiz.contadores[seccion.section] || ""; font: Kirigami.Theme.smallFont; color: Kirigami.Theme.disabledTextColor }
+            }
         }
         Keys.onReturnPressed: if (currentItem) raiz.elegido(currentItem.nombre)
         onCurrentIndexChanged: if (currentItem && activeFocus) raiz.elegido(currentItem.nombre)
@@ -94,11 +126,19 @@ ColumnLayout {
             required property int index
             required property string nombre
             required property bool habilitado
+            required property string grupo
             readonly property var f: raiz.repos.modelo.fila(raiz.repos.filtrado.filaOrigen(index))
+            readonly property bool plegada: raiz.plegados[grupo] === true && nombre !== raiz.repos.actual
+            visible: !plegada
+            height: plegada ? 0 : implicitHeight
             width: ListView.view.width
             highlighted: !raiz.panorama && nombre === raiz.repos.actual
             opacity: habilitado ? 1 : 0.55
             onClicked: { lista.currentIndex = index; raiz.elegido(nombre) }
+            TapHandler {
+                acceptedButtons: Qt.RightButton
+                onTapped: { lista.currentIndex = fila.index; raiz.elegido(fila.nombre); menuRepo.popup() }
+            }
             Accessible.name: nombre + ", " + (f.estado || "") + (f.rama ? ", rama " + f.rama : "")
             QQC2.ToolTip.text: (f.ruta || "") + "\n" + (f.estado || "") + (f.ultimo ? "\n" + f.ultimo : "")
             QQC2.ToolTip.visible: hovered
@@ -138,5 +178,17 @@ ColumnLayout {
             Item { Layout.fillWidth: true }
             QQC2.Label { text: raiz.repos.total + " en el registro"; color: Kirigami.Theme.disabledTextColor; font: Kirigami.Theme.smallFont }
         }
+    }
+    MenuAcciones {
+        id: menuRepo
+        acciones: studio.acciones
+        conAtajos: false
+        elementos: [
+            { tipo: "accion", nombre: "repo.obtener" }, { tipo: "accion", nombre: "repo.enviar" }, { tipo: "accion", nombre: "repo.sincronizar" },
+            { tipo: "separador" },
+            { tipo: "accion", nombre: "archivo.dolphin" }, { tipo: "accion", nombre: "archivo.terminal" },
+            { tipo: "separador" },
+            { tipo: "accion", nombre: "repo.configurar" }, { tipo: "accion", nombre: "repo.agrupar" }, { tipo: "accion", nombre: "repo.habilitar" }, { tipo: "accion", nombre: "repo.quitar" }
+        ]
     }
 }

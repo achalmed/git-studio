@@ -109,7 +109,9 @@ default_commit_message: "update: sincronización automática de contenidos"
 sin comillas. El parser no es YAML: `- name:` va con exactamente dos espacios delante, `branch:` y `enabled:`
 con cuatro; sin comillas, anclas, listas en línea ni anidación; los comentarios solo en líneas propias, **nunca
 detrás de una entrada** (pasan a formar parte del nombre). `enabled: false` aparta el repo sin borrarlo.
-Una entrada sin `branch` o sin `enabled` toma `main` y `true`.
+Una entrada sin `branch` o sin `enabled` toma `main` y `true`. Una entrada puede llevar además `    group: Nombre`
+(cuatro espacios; 2026-11-10): el grupo en el panel de Git Studio. Los scripts lo ignoran; sin él, Git Studio agrupa
+por la carpeta (`web/_pubs`) o en «(raíz)».
 
 **Lo que falta en el registro** (2026-11-10): `status.sh --descubrir` (y, en Git Studio, «Buscar repositorios sin
 registrar…», Ctrl+Alt+N, con el aviso del panel) recorre `base_directory` hasta tres niveles y lista las carpetas con

@@ -28,6 +28,7 @@ _RE_DEFAULT_MSG = re.compile(r'^default_commit_message:\s*"?(.*?)"?\s*$')
 _RE_NAME = re.compile(r"^  - name:\s*(.*?)\s*$")
 _RE_BRANCH = re.compile(r"^    branch:\s*(.*?)\s*$")
 _RE_ENABLED = re.compile(r"^    enabled:\s*(.*?)\s*$")
+_RE_GROUP = re.compile(r"^    group:\s*(.*?)\s*$")
 _RE_COMENTARIO = re.compile(r"\s+#.*$")
 
 
@@ -46,6 +47,7 @@ class RepoEntry:
     name: str
     branch: str = "main"
     enabled: bool = True
+    group: str = ""            # 2026-11-10: el grupo del panel; vacío, el de la carpeta (`web/_pubs`) o «(raíz)»
 
 
 @dataclass
@@ -93,6 +95,8 @@ class ConfigService:
                 current.branch = match.group(1)
             elif (match := _RE_ENABLED.match(line)) and current:
                 current.enabled = match.group(1) == "true"
+            elif (match := _RE_GROUP.match(line)) and current:
+                current.group = match.group(1)
             elif match := _RE_BASE_DIR.match(line):
                 # Expandir ~ sin depender de eval (igual que el Bash)
                 config.base_dir = os.path.expanduser(match.group(1))
@@ -116,7 +120,8 @@ class ConfigService:
             "#",
             "# FORMATO REQUERIDO (el parser es ligero, no es YAML genérico):",
             "#   - 'name' con exactamente 2 espacios + \"- \" antes",
-            "#   - 'branch' y 'enabled' con exactamente 4 espacios antes",
+            "#   - 'branch', 'enabled' y 'group' con exactamente 4 espacios antes",
+            "#   - 'group' (opcional) solo agrupa en Git Studio; los scripts lo ignoran",
             "#   - No uses comillas, anchors, listas inline ni anidación adicional",
             "# =============================================================================",
             "",
@@ -131,6 +136,8 @@ class ConfigService:
             lines.append(f"  - name: {repo.name}")
             lines.append(f"    branch: {repo.branch}")
             lines.append(f"    enabled: {'true' if repo.enabled else 'false'}")
+            if repo.group:
+                lines.append(f"    group: {repo.group}")
             lines.append("")
 
         lines.append("# Mensaje de commit por defecto cuando no se pasa -m")

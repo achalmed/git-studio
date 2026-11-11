@@ -35,12 +35,14 @@ _CLAVE_DE_ESTADO = {STATUS_CLEAN: "ok", STATUS_UNCOMMITTED: "cambios", STATUS_UN
 
 
 def grupo_de(nombre: str) -> str:
-    """El grupo por prefijo de ruta: `web/_pubs/actus-mercator` → `web/_pubs`; un nombre sin barra → «(raíz)»."""
+    """El grupo por prefijo de ruta: `web/_pubs/actus-mercator` → `web/_pubs`; un nombre sin barra → «(raíz)». Es el de
+    un repo sin `group:` en el registro (2026-11-10)."""
     return nombre.rsplit("/", 1)[0] if "/" in nombre else "(raíz)"
 
 
 def fila_de(nombre: str, ruta: str, rama: str, habilitado: bool, estado: RepoStatus | None = None,
-            conflictos: int = 0, actividad: str = "", remoto: str = "", upstream: str = "", sin_seguimiento: int = 0) -> dict:
+            conflictos: int = 0, actividad: str = "", remoto: str = "", upstream: str = "", sin_seguimiento: int = 0,
+            grupo: str = "") -> dict:
     """Una fila del modelo a partir de la entrada del registro y, si lo hay, del análisis."""
     if not habilitado:
         clave = "off"
@@ -55,7 +57,8 @@ def fila_de(nombre: str, ruta: str, rama: str, habilitado: bool, estado: RepoSta
     if " – " in ultimo and ultimo.endswith(")"):                 # «c9ec7fe – mensaje (hace 3 días)» → mensaje
         ultimo = ultimo.split(" – ", 1)[1].rsplit(" (", 1)[0]
     return {
-        "nombre": nombre, "ruta": ruta, "grupo": grupo_de(nombre), "habilitado": habilitado,
+        "nombre": nombre, "ruta": ruta, "grupo": grupo.strip() or grupo_de(nombre), "grupo_registro": grupo.strip(),
+        "habilitado": habilitado,
         "rama": (estado.branch if estado and estado.branch not in ("", "?") else rama), "rama_registro": rama,
         "upstream": upstream, "clave": clave, "estado": texto, "nivel": nivel, "icono": emblema,
         "modificados": estado.uncommitted if estado else 0, "sin_seguimiento": sin_seguimiento,

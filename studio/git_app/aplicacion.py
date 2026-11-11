@@ -148,6 +148,9 @@ def construir(app: Aplicacion) -> dict:
                        descripcion="Escribe en el archivo lo editado en la pestaña Conflictos")
     acciones.registrar("repo.remotos", "Administrar remo&tos…", "network-server", None, "Repositorio", al_disparar=pedir("remotos"))
     acciones.registrar("repo.configurar", "Configurar en el re&gistro…", "configure", None, "Repositorio", al_disparar=pedir("configurar"))
+    acciones.registrar("repo.agrupar", "Poner en un g&rupo…", "folder-new", None, "Repositorio", al_disparar=pedir("agrupar"),
+                       operacion="escritura", descripcion="El grupo del panel de repositorios para el elegido o la selección "
+                                                         "(se guarda en repos-config.yml; los scripts lo ignoran)")
     acciones.registrar("repo.habilitar", "Activar o &desactivar", "dialog-ok-apply", None, "Repositorio", al_disparar=repos.alternarHabilitado,
                        operacion="escritura", descripcion="Un repositorio desactivado no entra en los lotes")
     acciones.registrar("repo.quitar", "Quitar del re&gistro…", "list-remove", None, "Repositorio", al_disparar=repos.quitarSeleccion,
@@ -184,7 +187,7 @@ def construir(app: Aplicacion) -> dict:
                   ("C&olumnas del panorama", ["ver.col.rama", "ver.col.cambios", "ver.col.ultimo", "ver.col.actividad", "ver.col.ruta", "ver.col.remoto"]),
                   "|", "ventana.pantalla_completa"]),
         ("&Repositorio", ["repo.analizar", "repo.traer", "repo.obtener", "repo.enviar", "repo.sincronizar", "|", "repo.confirmar",
-                          "repo.preparar_todo", "repo.quitar_todo", "repo.guardar", "|", "repo.autoria", "conflicto.guardar", "|", "repo.remotos", "|", "repo.configurar", "repo.habilitar", "repo.quitar"]),
+                          "repo.preparar_todo", "repo.quitar_todo", "repo.guardar", "|", "repo.autoria", "conflicto.guardar", "|", "repo.remotos", "|", "repo.configurar", "repo.agrupar", "repo.habilitar", "repo.quitar"]),
         ("Ra&ma", ["rama.cambiar", "rama.nueva", "rama.etiqueta", "|", "rama.abortar"]),
         ("&Herramientas", ["ventana.paleta", "|", "herr.informe", "herr.estadisticas", "|", "herr.sync_cli", "herr.directorio_base"]),
         ("A&justes", ["app.ajustes"]),
@@ -205,7 +208,7 @@ def construir(app: Aplicacion) -> dict:
         acciones.habilitar("repo.autoria", hay and bool(espacio.diferencia.ruta) and not espacio.diferencia.nuevo)
         acciones.habilitar("conflicto.guardar", hay and espacio.conflictos.filas > 0)
         acciones.habilitar("ver.conflictos", hay and (espacio.conflictos.filas > 0 or bool(espacio.estado.get("fusion"))))
-        for n in ("repo.configurar", "repo.habilitar", "repo.quitar"):
+        for n in ("repo.configurar", "repo.agrupar", "repo.habilitar", "repo.quitar"):
             acciones.habilitar(n, bool(repos.actual) or bool(repos.seleccion))
     espacio.cambiado.connect(_estado_cambiado)
     espacio.diferencia.cambiada.connect(_estado_cambiado)

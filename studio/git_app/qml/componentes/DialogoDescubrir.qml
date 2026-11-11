@@ -1,6 +1,6 @@
 // DialogoDescubrir — «Buscar repositorios sin registrar…» (Ctrl+Alt+N; 2026-11-10): lo que hay en el directorio base y
-// no está en repos-config.yml, como lista marcable. Vienen marcados los sanos; los dañados (HEAD no resuelve) y los
-// ignorados, no. Nada se escribe hasta «Añadir al registro», y entonces en una sola escritura. Los sanos sin marcar se
+// no está en repos-config.yml, como lista marcable. Vienen marcados los sanos; los ignorados, no; los dañados (HEAD no
+// resuelve: un `git init` vacío o una rama rota) se ven pero no se pueden marcar. Nada se escribe hasta «Añadir al registro», y entonces en una sola escritura. Los sanos sin marcar se
 // pueden ignorar: el aviso del panel deja de contarlos (preferencia del usuario; el registro no cambia).
 import QtQuick
 import QtQuick.Layouts
@@ -86,6 +86,7 @@ Kirigami.Dialog {
                 width: ListView.view.width
                 text: nombre
                 checked: marcado
+                enabled: valido                         // un dañado (HEAD no resuelve) no se puede registrar
                 onToggled: dialogo.repos.marcarHallazgo(index, checked)
                 Accessible.name: nombre + ", " + fila.detalle
                 readonly property string detalle: !valido ? "HEAD no resuelve: sin commits o rama dañada; revísalo antes de registrarlo"
