@@ -3,6 +3,8 @@
 // los cambios; agrupados por carpeta. Arriba, «Panorama»: todos en una tabla para operar por lotes.
 // 2026-11-10: los grupos son los del registro (`group:`; si no, la carpeta), con su contador, y se pliegan con un clic
 // (se recuerda); el botón derecho sobre un repo abre sus acciones (configurar, poner en un grupo, quitar…).
+// 2026-11-18 (rediseño aprobado): un punto en color neutro junto al nombre si hay cambios sin confirmar, y una línea en
+// color negativo con las ramas wip de más de 7 días (N 11.9: «wip/<fecha>-<tema>, de 7 días como mucho»).
 import QtQuick
 import QtCore
 import QtQuick.Layouts
@@ -141,8 +143,13 @@ ColumnLayout {
                 acceptedButtons: Qt.RightButton
                 onTapped: { lista.currentIndex = fila.index; raiz.elegido(fila.nombre); menuRepo.popup() }
             }
+            readonly property var vencidas: f.wip_vencidas || []
+            readonly property string textoWip: vencidas.length === 0 ? ""
+                : vencidas[0].rama + " · " + vencidas[0].dias + " días" + (vencidas.length > 1 ? " (+" + (vencidas.length - 1) + ")" : "")
             Accessible.name: nombre + ", " + (f.estado || "") + (f.rama ? ", rama " + f.rama : "")
+                             + (vencidas.length ? ", " + vencidas.length + (vencidas.length === 1 ? " rama wip vencida" : " ramas wip vencidas") : "")
             QQC2.ToolTip.text: (f.ruta || "") + "\n" + (f.estado || "") + (f.ultimo ? "\n" + f.ultimo : "")
+                               + vencidas.map(w => "\n" + w.rama + ": " + w.dias + " días (N 11.9: 7 como mucho)").join("")
             QQC2.ToolTip.visible: hovered
             QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay * 2
             contentItem: RowLayout {
@@ -151,14 +158,42 @@ ColumnLayout {
                 ColumnLayout {
                     spacing: 0
                     Layout.fillWidth: true
-                    QQC2.Label { text: fila.nombre.split("/").pop(); elide: Text.ElideMiddle; Layout.fillWidth: true; font.bold: fila.highlighted }
+                    RowLayout {
+                        spacing: Kirigami.Units.smallSpacing
+                        Layout.fillWidth: true
+                        QQC2.Label { text: fila.nombre.split("/").pop(); elide: Text.ElideMiddle; Layout.fillWidth: true; font.bold: fila.highlighted }
+                        // el punto de «hay cambios»: un carácter del tipo de letra, en el color neutro del tema
+                        QQC2.Label {
+                            visible: fila.habilitado && ((fila.f.modificados || 0) > 0 || fila.f.clave === "cambios")
+                            text: "●"
+                            color: fila.highlighted ? Kirigami.Theme.highlightedTextColor : Kirigami.Theme.neutralTextColor
+                            font: Kirigami.Theme.smallFont
+                            Accessible.name: "con cambios sin confirmar"
+                        }
+                    }
                     QQC2.Label {
                         text: fila.habilitado ? (fila.f.rama || "") + (fila.f.modificados ? " · " + fila.f.modificados + " cambios" : "") : "desactivado"
-                        color: Kirigami.Theme.disabledTextColor; font: Kirigami.Theme.smallFont; elide: Text.ElideRight; Layout.fillWidth: true
+                        color: fila.highlighted ? Kirigami.Theme.highlightedTextColor : Kirigami.Theme.disabledTextColor
+                        font: Kirigami.Theme.smallFont; elide: Text.ElideRight; Layout.fillWidth: true
+                    }
+                    RowLayout {
+                        visible: fila.textoWip !== ""
+                        spacing: Kirigami.Units.smallSpacing
+                        Layout.fillWidth: true
+                        Kirigami.Icon {
+                            source: "vcs-branch"; isMask: true
+                            color: fila.highlighted ? Kirigami.Theme.highlightedTextColor : Kirigami.Theme.negativeTextColor
+                            implicitWidth: Kirigami.Units.iconSizes.small * 0.75; implicitHeight: implicitWidth
+                        }
+                        QQC2.Label {
+                            text: fila.textoWip
+                            color: fila.highlighted ? Kirigami.Theme.highlightedTextColor : Kirigami.Theme.negativeTextColor
+                            font: Kirigami.Theme.smallFont; elide: Text.ElideMiddle; Layout.fillWidth: true
+                        }
                     }
                 }
-                QQC2.Label { visible: (fila.f.adelante || 0) > 0; text: "↑" + fila.f.adelante; color: Kirigami.Theme.neutralTextColor; font.family: Kirigami.Theme.fixedWidthFont.family; Accessible.name: fila.f.adelante + " por enviar" }
-                QQC2.Label { visible: (fila.f.atras || 0) > 0; text: "↓" + fila.f.atras; color: Kirigami.Theme.activeTextColor; font.family: Kirigami.Theme.fixedWidthFont.family; Accessible.name: fila.f.atras + " por traer" }
+                QQC2.Label { visible: (fila.f.adelante || 0) > 0; text: "↑" + fila.f.adelante; color: fila.highlighted ? Kirigami.Theme.highlightedTextColor : Kirigami.Theme.neutralTextColor; font.family: Kirigami.Theme.fixedWidthFont.family; Accessible.name: fila.f.adelante + " por enviar" }
+                QQC2.Label { visible: (fila.f.atras || 0) > 0; text: "↓" + fila.f.atras; color: fila.highlighted ? Kirigami.Theme.highlightedTextColor : Kirigami.Theme.activeTextColor; font.family: Kirigami.Theme.fixedWidthFont.family; Accessible.name: fila.f.atras + " por traer" }
             }
         }
         Kirigami.PlaceholderMessage {

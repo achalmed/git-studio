@@ -1,8 +1,10 @@
 // GrafoFila — el trozo del grafo de commits que corresponde a una fila del historial: los carriles que entran por
 // arriba, el nodo del commit y los que salen por abajo (los calcula services/grafo.py). Los colores de los carriles son
-// los del tema (Kirigami.Theme), por turno; ninguno propio.
+// los del tema, por turno; ninguno propio. 2026-11-18: salen de la paleta categórica de gui-comun (el acento del tema
+// girado en séptimos), no de los colores de estado: un carril no es un aviso. Cambian en vivo con el esquema.
 import QtQuick
 import org.kde.kirigami as Kirigami
+import GuiComun
 
 Canvas {
     id: lienzo
@@ -14,9 +16,9 @@ Canvas {
     property bool cabeza: false
     property bool resaltada: false            // la fila elegida: el color del resaltado se cambia por el de su texto
     property real paso: Kirigami.Units.gridUnit * 0.9
-    readonly property var paleta: [Kirigami.Theme.highlightColor, Kirigami.Theme.positiveTextColor, Kirigami.Theme.neutralTextColor,
-                                   Kirigami.Theme.negativeTextColor, Kirigami.Theme.linkColor, Kirigami.Theme.visitedLinkColor,
-                                   Kirigami.Theme.activeTextColor]
+    PaletaCategorica { id: categorica }
+    // la lista se rehace (y se repinta) cuando cambia el acento o el fondo del tema
+    readonly property var paleta: [0, 1, 2, 3, 4, 5, 6].map(i => categorica.indice(i))
 
     implicitWidth: Math.max(1, carriles) * paso + paso * 0.5
     Accessible.ignored: true
@@ -24,7 +26,7 @@ Canvas {
     function xDe(c) { return c * paso + paso * 0.75 }
     function colorDe(i) {
         const c = paleta[i % paleta.length]
-        return resaltada && Qt.colorEqual(c, Kirigami.Theme.highlightColor) ? Kirigami.Theme.highlightedTextColor : c
+        return resaltada && i % paleta.length === 0 ? Kirigami.Theme.highlightedTextColor : c
     }
     onResaltadaChanged: requestPaint()
 

@@ -74,19 +74,24 @@ ColumnLayout {
             required property string objeto
             required property string asunto
             required property string hace
+            required property int dias
+            required property bool vencida
             width: ListView.view.anchoFila
             visible: buscar.text === "" || nombre.toLowerCase().includes(buscar.text.toLowerCase())
             height: visible ? implicitHeight : 0
             onDoubleClicked: if (tipo !== "etiqueta" && !actual) raiz.espacio.cambiarRama(nombre, tipo)
             TapHandler { acceptedButtons: Qt.RightButton; onTapped: { menu.nombre = fila.nombre; menu.tipo = fila.tipo; menu.actual = fila.actual; menu.popup() } }
-            Accessible.name: (tipo === "etiqueta" ? "Etiqueta " : "Rama ") + nombre + (actual ? ", actual" : "")
+            Accessible.name: (tipo === "etiqueta" ? "Etiqueta " : "Rama ") + nombre + (actual ? ", actual" : "") + (vencida ? ", wip de " + dias + " días, vencida" : "")
             QQC2.ToolTip.text: tipo === "etiqueta" ? asunto : (actual ? "Rama actual" : "Doble clic: cambiar a esta rama") + (asunto ? " · " + asunto : "")
+                               + (vencida ? "\nRama wip de " + dias + " días: N 11.9 pide 7 como mucho; fusiónela en main o retírela" : "")
             QQC2.ToolTip.visible: hovered
             QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
             contentItem: RowLayout {
                 spacing: Kirigami.Units.smallSpacing
                 Kirigami.Icon { source: fila.tipo === "etiqueta" ? "tag" : (fila.tipo === "remota" ? "folder-cloud" : "vcs-branch"); implicitWidth: Kirigami.Units.iconSizes.small; implicitHeight: implicitWidth }
-                QQC2.Label { text: fila.nombre; font.bold: fila.actual; elide: Text.ElideMiddle; Layout.fillWidth: true }
+                QQC2.Label { text: fila.nombre; font.bold: fila.actual; elide: Text.ElideMiddle; Layout.fillWidth: true; color: fila.vencida ? Kirigami.Theme.negativeTextColor : Kirigami.Theme.textColor }
+                // 2026-11-18: una rama wip/… de más de 7 días (N 11.9), en negativo; una al día, sus días en tenue
+                QQC2.Label { visible: fila.dias >= 0; text: fila.dias + (fila.dias === 1 ? " día" : " días"); color: fila.vencida ? Kirigami.Theme.negativeTextColor : Kirigami.Theme.disabledTextColor; font: Kirigami.Theme.smallFont }
                 QQC2.Label { visible: fila.upstream !== ""; text: "→ " + fila.upstream + (fila.sinRemoto ? " (ya no existe)" : ""); color: fila.sinRemoto ? Kirigami.Theme.neutralTextColor : Kirigami.Theme.disabledTextColor; font: Kirigami.Theme.smallFont; elide: Text.ElideMiddle; Layout.maximumWidth: Kirigami.Units.gridUnit * 10 }
                 QQC2.Label { visible: fila.adelante > 0; text: "↑" + fila.adelante; color: Kirigami.Theme.neutralTextColor; font.family: Kirigami.Theme.fixedWidthFont.family; Accessible.name: fila.adelante + " por enviar" }
                 QQC2.Label { visible: fila.atras > 0; text: "↓" + fila.atras; color: Kirigami.Theme.activeTextColor; font.family: Kirigami.Theme.fixedWidthFont.family; Accessible.name: fila.atras + " por traer" }

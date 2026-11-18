@@ -26,7 +26,8 @@ from git_app.services.config_service import ConfigService, RepoEntry, ReposConfi
 
 FILTROS = (("todos", "Todos", "folder-git"), ("cambios", "Con cambios", "document-edit"),
            ("enviar", "Sin enviar", "vcs-push"), ("traer", "Por traer", "download"),
-           ("problemas", "Con problemas", "dialog-warning"), ("desactivados", "Desactivados", "dialog-cancel"))
+           ("problemas", "Con problemas", "dialog-warning"), ("wip", "Wip vencidas", "vcs-branch"),
+           ("desactivados", "Desactivados", "dialog-cancel"))
 
 
 def hace(segundos: float) -> str:
@@ -46,6 +47,7 @@ class Repositorios(QObject):
     seleccionCambiada = Signal()
     aviso = Signal(str, str)            # texto, tipo (informacion · positivo · aviso · error) → Mensajes
     registroCambiado = Signal()         # repos-config.yml reescrito
+    analizado = Signal(str)             # 2026-11-18: el resumen al terminar un análisis (la ventana sin foco lo notifica)
 
     def __init__(self, settings, config: ConfigService, consola, tareas, parent=None):
         super().__init__(parent)
@@ -187,7 +189,7 @@ class Repositorios(QObject):
             filas.append(fila_de(r.name, self.config.repo_path(r.name), r.branch, r.enabled, self._estados.get(r.name),
                                  conflictos=e.get("conflictos", 0), actividad=e.get("actividad", ""),
                                  remoto=e.get("remoto", ""), upstream=e.get("upstream", ""),
-                                 sin_seguimiento=e.get("sin_seguimiento", 0), grupo=r.group))
+                                 sin_seguimiento=e.get("sin_seguimiento", 0), grupo=r.group, wip=e.get("wip", [])))
         # por grupo (la raíz primero) y nombre: el panel de repositorios los muestra por secciones contiguas
         filas.sort(key=lambda f: (f["grupo"] != "(raíz)", f["grupo"].lower(), f["nombre"].lower()))
         self.modelo.poner(filas)
@@ -306,6 +308,7 @@ class Repositorios(QObject):
                     "actividad": git_service.last_commit_relative(s.path),
                     "remoto": (remotos[0]["url"] if remotos else ""),
                     "upstream": git_service.upstream_of(s.path, s.branch) if s.branch not in ("", "?") else "",
+                    "wip": git_service.wip_branches(s.path),          # 2026-11-18: N 11.9, las de más de 7 días
                 }
             return estados, extras
 
@@ -321,8 +324,12 @@ class Repositorios(QObject):
         self._reconstruir()
         self.guardar_cache()
         c = self.modelo.contadores()
-        self.consola.registrar("ok", f"Analizados {len(estados)} repositorios · {c['sincronizados']} sincronizados · "
-                                     f"{c['con_cambios']} con cambios · {c['sin_enviar']} sin enviar · {c['por_traer']} por traer")
+        texto = (f"Analizados {len(estados)} repositorios · {c['sincronizados']} sincronizados · "
+                 f"{c['con_cambios']} con cambios · {c['sin_enviar']} sin enviar · {c['por_traer']} por traer")
+        if c["wip_vencidas"]:
+            texto += f" · {c['wip_vencidas']} con ramas wip de más de 7 días"
+        self.consola.registrar("ok", texto)
+        self.analizado.emit(texto)
         if self._actual:
             self.recargarDetalles()
         for s in estados:
@@ -373,6 +380,8 @@ class Repositorios(QObject):
             return f["habilitado"] and f["atras"] > 0
         if self._filtro == "problemas":
             return f["habilitado"] and f["clave"] in ("no_encontrado", "no_repo", "conflicto", "divergido")
+        if self._filtro == "wip":
+            return bool(f["wip_vencidas"])
         if self._filtro == "desactivados":
             return not f["habilitado"]
         return True
@@ -396,9 +405,9 @@ class Repositorios(QObject):
     def filtros(self) -> list:
         c = self.modelo.contadores()
         cuenta = {"todos": c["total"], "cambios": c["con_cambios"], "enviar": c["sin_enviar"], "traer": c["por_traer"],
-                  "problemas": c["problemas"] + c["conflictos"], "desactivados": c["desactivados"]}
+                  "problemas": c["problemas"] + c["conflictos"], "wip": c["wip_vencidas"], "desactivados": c["desactivados"]}
         return [{"nombre": n, "texto": t, "icono": i, "contador": cuenta[n]} for n, t, i in FILTROS
-                if n not in ("problemas",) or cuenta[n] > 0]
+                if n not in ("problemas", "wip") or cuenta[n] > 0]
 
     @Property("QVariantList", notify=cambiado)
     def grupos(self) -> list:
@@ -419,6 +428,8 @@ class Repositorios(QObject):
                 partes.append(f"{c['conflictos']} en conflicto")
             if c["problemas"]:
                 partes.append(f"{c['problemas']} con problemas")
+            if c["wip_vencidas"]:
+                partes.append(f"{c['wip_vencidas']} con ramas wip vencidas")
         if c["desactivados"]:
             partes.append(f"{c['desactivados']} desactivados")
         if self._analisis_en:

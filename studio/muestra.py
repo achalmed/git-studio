@@ -1,7 +1,8 @@
 #!/usr/bin/python3
 """studio/muestra.py — repositorios de muestra para las capturas y las pruebas de interfaz de Git Studio: inventados,
 en una carpeta temporal, con un remoto local (`git init --bare`), ramas, una fusión, una etiqueta, commits por enviar y
-por traer, cambios en varios trozos, un archivo preparado, uno nuevo con espacios y un repo con una fusión en conflicto.
+por traer, cambios en varios trozos, un archivo preparado, uno nuevo con espacios, un repo con una fusión en conflicto y
+dos ramas wip, una de más de 7 días (N 11.9).
 Nada toca los repositorios ni la configuración del autor.
 
     /usr/bin/python3 studio/muestra.py <carpeta>      # crea <carpeta>/Documentos/… y <carpeta>/repos-config.yml
@@ -93,6 +94,12 @@ def crear(base: Path) -> Path:
     t.commit("Responde a las observaciones del jurado (1)", capitulo1_DOT_tex=_capitulo(1, "Nota: se amplía la muestra.\n"))
     t.commit("Responde a las observaciones del jurado (2)", referencias_DOT_bib="@book{friedman1957,\n  title = {A Theory of the Consumption Function},\n  year = {1957}\n}\n@article{hall1978,\n  year = {1978}\n}\n")
     t.git("switch", "-q", "main")
+    # 2026-11-18: una rama wip vencida (N 11.9: «wip/<fecha>-<tema>, de 7 días como mucho») y una al día
+    vieja = time.strftime("%Y-%m-%d", time.localtime(time.time() - 12 * DIA))
+    t.git("switch", "-q", "-c", f"wip/{vieja}-capitulo-4")
+    t.commit("Borrador del capítulo 4", capitulo4_DOT_tex=_capitulo(4))
+    t.git("switch", "-q", "main")
+    t.git("branch", f"wip/{time.strftime('%Y-%m-%d', time.localtime(time.time() - 2 * DIA))}-resumen")
     t.commit("Capítulo 3: datos y métodos", capitulo3_DOT_tex=_capitulo(3))
     t.commit("Capítulo 3: tablas de resultados", capitulo3_DOT_tex=_capitulo(3, "\\begin{table}\\end{table}\n"))
     texto = _capitulo(1).replace("0,62", "0,64").replace("La hipótesis se contrasta", "La hipótesis se contrasta de nuevo")

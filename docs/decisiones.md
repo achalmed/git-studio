@@ -43,3 +43,22 @@ modelos, propiedades y `@Slot` (`git_app/controladores/`); QML pinta; `services/
 marcaba «CAMBIOS SIN COMMIT» en repos limpios). El studio corre con `/usr/bin/python3`: el Qt del sistema es el que
 trae Kirigami. Las preferencias conservan sus claves de QSettings (`GitStudio`); «tema» y «tamaño de iconos» dejan de
 usarse (el tema es el del escritorio). Lo que la validación P3 del autor diga vuelve a `gui-comun` (fase 4).
+
+**6. La forma de Fork: repositorios, grafo al centro, diferencias a la derecha** (2026-11-18; maquetas «con identidad
+propia» de los studios, aprobadas por el autor el 2026-11-18). Cada studio conserva su composición y su color es el del
+tema; la de Git es la de Fork. (1) **Historial pasa a ser la primera pestaña** (Ctrl+1; Cambios, Ctrl+2) y se dispone en
+horizontal: el grafo ocupa el centro y el commit elegido (mensaje, archivos con lo añadido y lo quitado en
+`positiveTextColor` y `negativeTextColor`, la diferencia debajo) va a la derecha; encima del grafo, «Cambios sin
+confirmar» es una fila más, como en Fork, y lleva a Cambios. La pestaña recordada usa una clave nueva de QSettings
+(`espacio/pestanaRepo`): con el orden nuevo, la vieja abriría la pestaña equivocada. (2) **Las ramas wip de más de 7 días
+se ven** (N 11.9: «wip/<fecha>-<tema>, de 7 días como mucho»): `git_service.wip_branches` cuenta desde la fecha del nombre
+o, sin ella, desde su primer commit fuera de `main`; el panel las pone bajo el repo en `negativeTextColor`, hay un filtro
+«Wip vencidas», el resumen las cuenta, y en Ramas y en el grafo la rama vencida va en negativo. Es una consulta de detalle
+de la GUI (§5), no un cambio de `status.sh`: el estado de un repo no cambia por ella. (3) **Un punto** en el color neutro
+junto al nombre del repo con cambios sin confirmar: un carácter del tipo de letra (●), no un círculo dibujado. (4) **Los
+carriles del grafo** salen de la paleta categórica de `gui-comun` (`PaletaCategorica.indice`, el acento girado en
+séptimos), no de los colores de estado: un carril no es un aviso. (5) **Avisos**: todos pasan por `Mensajes` (sin
+botones, a las notificaciones de KDE); «Informe guardado» perdió sus dos botones para ir también allí, y abrir el informe
+o verlo en Dolphin queda en la lista de Informes; un análisis que termina con la ventana sin foco notifica su resumen.
+Lo que se descartó: dibujar insignias redondeadas para ↑↓ (Fork las tiene; aquí son texto en color de estado, como
+antes) y un diff unificado a la derecha (se conserva el lado a lado de `VistaComparacion`).

@@ -4,6 +4,9 @@
 // 2026-11-10: un clic elige (antes la fila se rehacía en bucle y el primer clic se perdía); ↑ ↓ Re Pág Av Pág Inicio Fin
 // recorren; si la lista se rehace, vuelve al commit elegido; el mensaje largo tiene su propio desplazamiento y no tapa
 // los archivos; las divisiones se ven (Divisor).
+// 2026-11-18 (rediseño aprobado, la forma de Fork): el grafo al centro y, a la derecha, el commit elegido con sus archivos
+// (lo añadido y lo quitado de cada uno en verde y rojo del tema) y la diferencia debajo. Arriba del grafo, los cambios sin
+// confirmar como una fila más (llevan a Cambios). Una rama wip de más de 7 días (N 11.9) lleva su etiqueta en negativo.
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls as QQC2
@@ -16,6 +19,7 @@ QQC2.SplitView {
     property var espacio
     property var ventana
     property string elegido: ""
+    signal verCambios()
     property string comparado: ""
     signal crearRamaEn(string hash)
     signal etiquetarEn(string hash)
@@ -27,8 +31,8 @@ QQC2.SplitView {
                             textoAceptar: "Copiar el commit", icono: "vcs-commit" },
                           () => espacio.cherryPick(hash))
     }
-    orientation: Qt.Vertical
-    handle: Divisor { vertical: true }
+    orientation: Qt.Horizontal
+    handle: Divisor {}
 
     function elegir(hash, comparar) {
         if (comparar && raiz.elegido && hash !== raiz.elegido) { raiz.comparado = hash; espacio.compararCon(hash); return }
@@ -39,8 +43,8 @@ QQC2.SplitView {
     // ------------------------------------------------------------------ el grafo
     ListView {
         id: lista
-        QQC2.SplitView.fillHeight: true
-        QQC2.SplitView.minimumHeight: Kirigami.Units.gridUnit * 8
+        QQC2.SplitView.fillWidth: true
+        QQC2.SplitView.minimumWidth: Kirigami.Units.gridUnit * 18
         clip: true
         spacing: 0
         model: raiz.espacio.historial
@@ -74,6 +78,20 @@ QQC2.SplitView {
             target: raiz.espacio
             function onHistorialCambiado() { lista.currentIndex = raiz.elegido ? raiz.espacio.indiceDeCommit(raiz.elegido) : -1 }
         }
+        // como en Fork: los cambios sin confirmar, una fila encima del último commit
+        header: QQC2.ItemDelegate {
+            visible: raiz.espacio.cuantosCambios > 0
+            width: lista.anchoFila
+            height: visible ? Kirigami.Units.gridUnit * 1.6 : 0
+            icon.name: "document-edit"
+            text: "Cambios sin confirmar (" + raiz.espacio.cuantosCambios + ")"
+            font.italic: true
+            onClicked: raiz.verCambios()
+            Accessible.name: text + ": ir a Cambios"
+            QQC2.ToolTip.text: "Ir a Cambios (Ctrl+2)"
+            QQC2.ToolTip.visible: hovered
+            QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
+        }
         footer: QQC2.ToolButton {
             visible: raiz.espacio.estado.masHistorial === true
             width: lista.width
@@ -99,6 +117,8 @@ QQC2.SplitView {
             height: Kirigami.Units.gridUnit * 1.6
             padding: 0
             highlighted: hash === raiz.elegido || hash === raiz.comparado
+            // lo secundario de la fila: tenue, y el texto del resaltado en la elegida (contraste del tema)
+            readonly property color tenue: highlighted ? Kirigami.Theme.highlightedTextColor : Kirigami.Theme.disabledTextColor
             // un MouseArea encima: el ItemDelegate se quedaba con la pulsación y el TapHandler a veces no la veía
             MouseArea {
                 anchors.fill: parent
@@ -140,8 +160,13 @@ QQC2.SplitView {
                         readonly property bool esEtiqueta: modelData.startsWith("tag: ")
                         readonly property bool esCabeza: modelData.startsWith("HEAD")
                         readonly property string texto: modelData.replace("tag: ", "").replace("HEAD -> ", "")
+                        readonly property bool vencida: (raiz.espacio.estado.wipVencidas || []).indexOf(texto) >= 0
                         radius: Kirigami.Units.cornerRadius
-                        color: esCabeza ? Kirigami.Theme.highlightColor : Qt.alpha(esEtiqueta ? Kirigami.Theme.neutralTextColor : Kirigami.Theme.highlightColor, 0.18)
+                        color: esCabeza ? (vencida ? Kirigami.Theme.negativeTextColor : Kirigami.Theme.highlightColor)
+                                        : Qt.alpha(vencida ? Kirigami.Theme.negativeTextColor : esEtiqueta ? Kirigami.Theme.neutralTextColor : Kirigami.Theme.highlightColor, 0.18)
+                        QQC2.ToolTip.text: vencida ? "Rama wip de más de 7 días: fusiónela o retírela (N 11.9)" : ""
+                        QQC2.ToolTip.visible: vencida && chipRaton.hovered
+                        HoverHandler { id: chipRaton }
                         implicitWidth: chip.implicitWidth + Kirigami.Units.smallSpacing * 2
                         implicitHeight: chip.implicitHeight + 2
                         Layout.maximumWidth: Kirigami.Units.gridUnit * 10
@@ -150,14 +175,14 @@ QQC2.SplitView {
                             anchors.centerIn: parent
                             spacing: 2
                             Kirigami.Icon { source: parent.parent.esEtiqueta ? "tag" : "vcs-branch"; implicitWidth: Kirigami.Units.iconSizes.small * 0.75; implicitHeight: implicitWidth; color: parent.parent.esCabeza ? Kirigami.Theme.highlightedTextColor : Kirigami.Theme.textColor; isMask: true }
-                            QQC2.Label { text: parent.parent.texto; font: Kirigami.Theme.smallFont; elide: Text.ElideMiddle; Layout.maximumWidth: Kirigami.Units.gridUnit * 8; color: parent.parent.esCabeza ? Kirigami.Theme.highlightedTextColor : Kirigami.Theme.textColor }
+                            QQC2.Label { text: parent.parent.texto; font: Kirigami.Theme.smallFont; elide: Text.ElideMiddle; Layout.maximumWidth: Kirigami.Units.gridUnit * 8; color: parent.parent.esCabeza ? Kirigami.Theme.highlightedTextColor : parent.parent.vencida ? Kirigami.Theme.negativeTextColor : Kirigami.Theme.textColor }
                         }
                     }
                 }
                 QQC2.Label { text: fila.resumen; elide: Text.ElideRight; Layout.fillWidth: true; font.bold: fila.cabeza }
-                QQC2.Label { text: fila.autor; color: Kirigami.Theme.disabledTextColor; elide: Text.ElideRight; Layout.maximumWidth: Kirigami.Units.gridUnit * 8 }
-                QQC2.Label { text: fila.hace; color: Kirigami.Theme.disabledTextColor; font: Kirigami.Theme.smallFont; Layout.preferredWidth: Kirigami.Units.gridUnit * 4.5 }
-                QQC2.Label { text: fila.corto; font.family: Kirigami.Theme.fixedWidthFont.family; color: Kirigami.Theme.disabledTextColor; Layout.rightMargin: Kirigami.Units.smallSpacing }
+                QQC2.Label { text: fila.autor; color: fila.tenue; elide: Text.ElideRight; Layout.maximumWidth: Kirigami.Units.gridUnit * 8 }
+                QQC2.Label { text: fila.hace; color: fila.tenue; font: Kirigami.Theme.smallFont; Layout.preferredWidth: Kirigami.Units.gridUnit * 4.5 }
+                QQC2.Label { text: fila.corto; font.family: Kirigami.Theme.fixedWidthFont.family; color: fila.tenue; Layout.rightMargin: Kirigami.Units.smallSpacing }
             }
         }
         Kirigami.PlaceholderMessage {
@@ -169,105 +194,124 @@ QQC2.SplitView {
         }
     }
 
-    // ------------------------------------------------------------------ el commit elegido
-    QQC2.SplitView {
-        QQC2.SplitView.preferredHeight: Kirigami.Units.gridUnit * 16
-        QQC2.SplitView.minimumHeight: Kirigami.Units.gridUnit * 8
-        orientation: Qt.Horizontal
-        handle: Divisor {}
-        visible: raiz.elegido !== ""
+    // ------------------------------------------------------------------ el commit elegido, a la derecha
+    Item {
+        QQC2.SplitView.preferredWidth: Math.max(Kirigami.Units.gridUnit * 22, raiz.width * 0.46)
+        QQC2.SplitView.minimumWidth: Kirigami.Units.gridUnit * 18
 
-        // el mensaje arriba (con su desplazamiento) y los archivos abajo, con una división que se arrastra
+        Kirigami.PlaceholderMessage {
+            anchors.centerIn: parent
+            width: parent.width - Kirigami.Units.gridUnit * 4
+            visible: raiz.elegido === ""
+            text: "Elija un commit"
+            explanation: "Su mensaje, sus archivos y la diferencia aparecen aquí. Ctrl+clic en otro compara los dos."
+            icon.name: "vcs-commit"
+        }
+
         QQC2.SplitView {
-            id: columnaCommit
-            QQC2.SplitView.preferredWidth: Kirigami.Units.gridUnit * 20
-            QQC2.SplitView.minimumWidth: Kirigami.Units.gridUnit * 12
+            anchors.fill: parent
             orientation: Qt.Vertical
             handle: Divisor { vertical: true }
-            readonly property var c: raiz.espacio.commit
+            visible: raiz.elegido !== ""
 
-            QQC2.ScrollView {
-                id: mensaje
-                QQC2.SplitView.preferredHeight: Math.min(textoMensaje.implicitHeight + Kirigami.Units.smallSpacing * 2, columnaCommit.height * 0.45)
-                QQC2.SplitView.minimumHeight: Kirigami.Units.gridUnit * 3
-                contentWidth: availableWidth
-                clip: true
+            // el mensaje arriba (con su desplazamiento) y los archivos abajo, con una división que se arrastra
+            QQC2.SplitView {
+                id: columnaCommit
+                QQC2.SplitView.preferredHeight: Kirigami.Units.gridUnit * 15
+                QQC2.SplitView.minimumHeight: Kirigami.Units.gridUnit * 8
+                orientation: Qt.Vertical
+                handle: Divisor { vertical: true }
+                readonly property var c: raiz.espacio.commit
 
-                ColumnLayout {
-                    id: textoMensaje
-                    width: mensaje.availableWidth
-                    spacing: Kirigami.Units.smallSpacing
-                    readonly property var c: columnaCommit.c
-                    Kirigami.InlineMessage {
-                        Layout.fillWidth: true
-                        visible: (textoMensaje.c.comparando || "") !== ""
-                        type: Kirigami.MessageType.Information
-                        text: "Comparando " + (textoMensaje.c.comparando || "") + " → " + (textoMensaje.c.corto || "") + " (Ctrl+clic en otro commit cambia la comparación)"
-                        actions: [Kirigami.Action { text: "Volver al commit"; icon.name: "go-previous"; onTriggered: raiz.elegir(raiz.elegido, false) }]
-                    }
-                    Kirigami.Heading {
-                        level: 4; text: textoMensaje.c.resumen || ""; wrapMode: Text.WordWrap
-                        Layout.fillWidth: true; Layout.leftMargin: Kirigami.Units.smallSpacing; Layout.rightMargin: Kirigami.Units.smallSpacing
-                    }
-                    QQC2.Label {
-                        text: (textoMensaje.c.autor || "") + " · " + (textoMensaje.c.fecha || "") + " · " + (textoMensaje.c.corto || "")
-                        color: Kirigami.Theme.disabledTextColor; font: Kirigami.Theme.smallFont; wrapMode: Text.WordWrap
-                        Layout.fillWidth: true; Layout.leftMargin: Kirigami.Units.smallSpacing
-                    }
-                    QQC2.Label {
-                        visible: text !== ""; text: textoMensaje.c.cuerpo || ""; wrapMode: Text.WordWrap; textFormat: Text.PlainText
-                        Layout.fillWidth: true; Layout.leftMargin: Kirigami.Units.smallSpacing; Layout.rightMargin: Kirigami.Units.smallSpacing
-                        Layout.bottomMargin: Kirigami.Units.smallSpacing
+                QQC2.ScrollView {
+                    id: mensaje
+                    QQC2.SplitView.preferredHeight: Math.min(textoMensaje.implicitHeight + Kirigami.Units.smallSpacing * 2, columnaCommit.height * 0.45)
+                    QQC2.SplitView.minimumHeight: Kirigami.Units.gridUnit * 3
+                    contentWidth: availableWidth
+                    clip: true
+
+                    ColumnLayout {
+                        id: textoMensaje
+                        width: mensaje.availableWidth
+                        spacing: Kirigami.Units.smallSpacing
+                        readonly property var c: columnaCommit.c
+                        Kirigami.InlineMessage {
+                            Layout.fillWidth: true
+                            visible: (textoMensaje.c.comparando || "") !== ""
+                            type: Kirigami.MessageType.Information
+                            text: "Comparando " + (textoMensaje.c.comparando || "") + " → " + (textoMensaje.c.corto || "") + " (Ctrl+clic en otro commit cambia la comparación)"
+                            actions: [Kirigami.Action { text: "Volver al commit"; icon.name: "go-previous"; onTriggered: raiz.elegir(raiz.elegido, false) }]
+                        }
+                        Kirigami.Heading {
+                            level: 4; text: textoMensaje.c.resumen || ""; wrapMode: Text.WordWrap
+                            Layout.fillWidth: true; Layout.leftMargin: Kirigami.Units.smallSpacing; Layout.rightMargin: Kirigami.Units.smallSpacing
+                        }
+                        QQC2.Label {
+                            text: (textoMensaje.c.autor || "") + " · " + (textoMensaje.c.fecha || "") + " · " + (textoMensaje.c.corto || "")
+                            color: Kirigami.Theme.disabledTextColor; font: Kirigami.Theme.smallFont; wrapMode: Text.WordWrap
+                            Layout.fillWidth: true; Layout.leftMargin: Kirigami.Units.smallSpacing
+                        }
+                        QQC2.Label {
+                            visible: text !== ""; text: textoMensaje.c.cuerpo || ""; wrapMode: Text.WordWrap; textFormat: Text.PlainText
+                            Layout.fillWidth: true; Layout.leftMargin: Kirigami.Units.smallSpacing; Layout.rightMargin: Kirigami.Units.smallSpacing
+                            Layout.bottomMargin: Kirigami.Units.smallSpacing
+                        }
                     }
                 }
-            }
 
-            ColumnLayout {
-                spacing: 0
-                QQC2.SplitView.fillHeight: true
-                QQC2.SplitView.minimumHeight: Kirigami.Units.gridUnit * 4
-                Kirigami.ListSectionHeader { Layout.fillWidth: true; text: "Archivos (" + raiz.espacio.archivosCommit.filas + ")" }
-                ListView {
-                    id: archivos
-                    Layout.fillWidth: true
-                    Layout.fillHeight: true
-                    clip: true
-                    // 2026-11-10: las filas dejan libre el ancho de la barra (antes la barra tapaba la última columna)
-                    readonly property real anchoFila: width - (barra2.visible && barra2.size < 1 ? barra2.width : 0)
-                    model: raiz.espacio.archivosCommit
-                    QQC2.ScrollBar.vertical: QQC2.ScrollBar { id: barra2 }
-                    Accessible.name: "Archivos del commit"
-                    delegate: QQC2.ItemDelegate {
-                        id: archivo
-                        required property string tipo
-                        required property string ruta
-                        required property string nombre
-                        required property string carpeta
-                        width: ListView.view.anchoFila
-                        highlighted: ruta === raiz.espacio.diferenciaCommit.ruta
-                        onClicked: raiz.espacio.verArchivoCommit(ruta)
-                        TapHandler { acceptedButtons: Qt.RightButton; onTapped: { menuArchivoCommit.ruta = archivo.ruta; menuArchivoCommit.tipo = archivo.tipo; menuArchivoCommit.popup() } }
-                        Accessible.name: tipo + " " + ruta
-                        QQC2.ToolTip.text: ruta
-                        QQC2.ToolTip.visible: hovered
-                        QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
-                        contentItem: RowLayout {
-                            QQC2.Label {
-                                text: archivo.tipo; font.family: Kirigami.Theme.fixedWidthFont.family; font.bold: true; Layout.preferredWidth: Kirigami.Units.gridUnit
-                                color: archivo.tipo === "A" ? Kirigami.Theme.positiveTextColor : archivo.tipo === "D" ? Kirigami.Theme.negativeTextColor : Kirigami.Theme.neutralTextColor
+                ColumnLayout {
+                    spacing: 0
+                    QQC2.SplitView.fillHeight: true
+                    QQC2.SplitView.minimumHeight: Kirigami.Units.gridUnit * 4
+                    Kirigami.ListSectionHeader { Layout.fillWidth: true; text: "Archivos (" + raiz.espacio.archivosCommit.filas + ")" }
+                    ListView {
+                        id: archivos
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        clip: true
+                        // 2026-11-10: las filas dejan libre el ancho de la barra (antes la barra tapaba la última columna)
+                        readonly property real anchoFila: width - (barra2.visible && barra2.size < 1 ? barra2.width : 0)
+                        model: raiz.espacio.archivosCommit
+                        QQC2.ScrollBar.vertical: QQC2.ScrollBar { id: barra2 }
+                        Accessible.name: "Archivos del commit"
+                        delegate: QQC2.ItemDelegate {
+                            id: archivo
+                            required property string tipo
+                            required property string ruta
+                            required property string nombre
+                            required property string carpeta
+                            required property int anadidas
+                            required property int quitadas
+                            width: ListView.view.anchoFila
+                            highlighted: ruta === raiz.espacio.diferenciaCommit.ruta
+                            onClicked: raiz.espacio.verArchivoCommit(ruta)
+                            TapHandler { acceptedButtons: Qt.RightButton; onTapped: { menuArchivoCommit.ruta = archivo.ruta; menuArchivoCommit.tipo = archivo.tipo; menuArchivoCommit.popup() } }
+                            Accessible.name: tipo + " " + ruta + (anadidas >= 0 ? ", " + anadidas + " líneas añadidas, " + quitadas + " quitadas" : ", binario")
+                            QQC2.ToolTip.text: ruta
+                            QQC2.ToolTip.visible: hovered
+                            QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
+                            contentItem: RowLayout {
+                                QQC2.Label {
+                                    text: archivo.tipo; font.family: Kirigami.Theme.fixedWidthFont.family; font.bold: true; Layout.preferredWidth: Kirigami.Units.gridUnit
+                                    color: archivo.tipo === "A" ? Kirigami.Theme.positiveTextColor : archivo.tipo === "D" ? Kirigami.Theme.negativeTextColor : Kirigami.Theme.neutralTextColor
+                                }
+                                QQC2.Label { text: archivo.nombre; elide: Text.ElideMiddle; Layout.fillWidth: true }
+                                QQC2.Label { text: archivo.carpeta; elide: Text.ElideLeft; color: Kirigami.Theme.disabledTextColor; font: Kirigami.Theme.smallFont; Layout.maximumWidth: Kirigami.Units.gridUnit * 7 }
+                                QQC2.Label { visible: archivo.anadidas > 0; text: "+" + archivo.anadidas; color: archivo.highlighted ? Kirigami.Theme.highlightedTextColor : Kirigami.Theme.positiveTextColor; font.family: Kirigami.Theme.fixedWidthFont.family }
+                                QQC2.Label { visible: archivo.quitadas > 0; text: "−" + archivo.quitadas; color: archivo.highlighted ? Kirigami.Theme.highlightedTextColor : Kirigami.Theme.negativeTextColor; font.family: Kirigami.Theme.fixedWidthFont.family }
+                                QQC2.Label { visible: archivo.anadidas < 0; text: "binario"; color: Kirigami.Theme.disabledTextColor; font: Kirigami.Theme.smallFont }
                             }
-                            QQC2.Label { text: archivo.nombre; elide: Text.ElideMiddle; Layout.fillWidth: true }
-                            QQC2.Label { text: archivo.carpeta; elide: Text.ElideLeft; color: Kirigami.Theme.disabledTextColor; font: Kirigami.Theme.smallFont; Layout.maximumWidth: Kirigami.Units.gridUnit * 7 }
                         }
                     }
                 }
             }
-        }
-        VistaComparacion {
-            QQC2.SplitView.fillWidth: true
-            diferencia: raiz.espacio.diferenciaCommit
-            nombreAccesible: "Diferencia del commit"
-            mensajeVacio: "Elija un archivo del commit"
+            VistaComparacion {
+                QQC2.SplitView.fillHeight: true
+                QQC2.SplitView.minimumHeight: Kirigami.Units.gridUnit * 6
+                diferencia: raiz.espacio.diferenciaCommit
+                nombreAccesible: "Diferencia del commit"
+                mensajeVacio: "Elija un archivo del commit"
+            }
         }
     }
 

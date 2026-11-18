@@ -15,6 +15,7 @@ invocar git directamente.
 import shutil
 import os
 import subprocess
+import time
 from dataclasses import dataclass
 
 
@@ -497,6 +498,29 @@ def commit_files(path: str, ref: str, otra: str = "") -> list[dict]:
     return archivos
 
 
+def commit_numstat(path: str, ref: str, otra: str = "") -> dict[str, tuple[int, int]]:
+    """2026-11-18: {ruta: (añadidas, quitadas)} de un commit (o entre dos), como `commit_files`; un binario da (−1, −1).
+    Con `-z`, un renombrado llega como «a TAB b TAB» y luego el origen y el destino, cada uno terminado en NUL."""
+    base = otra or _base_de(path, ref)
+    ok, out, _ = _salida(path, "diff", "--numstat", "-z", "--no-color", base, ref)
+    cifras: dict[str, tuple[int, int]] = {}
+    if not ok:
+        return cifras
+    trozos = out.split("\0")
+    i = 0
+    while i < len(trozos):
+        partes = trozos[i].split("\t")
+        i += 1
+        if len(partes) != 3:
+            continue
+        mas, menos, ruta = partes
+        if not ruta:                                   # renombrado: el destino es el segundo de los dos que siguen
+            ruta = trozos[i + 1] if i + 1 < len(trozos) else ""
+            i += 2
+        cifras[ruta] = (-1, -1) if mas == "-" else (int(mas), int(menos))
+    return cifras
+
+
 def commit_file_diff(path: str, ref: str, ruta: str, otra: str = "") -> str:
     base = otra or _base_de(path, ref)
     return _salida(path, "diff", "--no-color", "--no-ext-diff", "-M", base, ref, "--", ruta)[1]
@@ -522,6 +546,56 @@ def branches_detail(path: str) -> list[dict]:
         ramas.append({"nombre": corto, "tipo": tipo, "actual": cabeza == "*", "upstream": upstream, "adelante": adelante,
                       "atras": atras, "sinRemoto": "gone" in pista, "objeto": objeto, "asunto": asunto,
                       "hace": relativo(marca) if marca else ""})
+    return ramas
+
+
+WIP_MAX_DIAS = 7          # N 11.9: ramas `main` y `wip/<fecha>-<tema>`, de 7 días como mucho
+
+
+def _fecha_en_nombre(nombre: str) -> float | None:
+    """La fecha de `wip/2026-11-02-tema` como marca de tiempo (medianoche local); None si el nombre no la trae."""
+    import datetime
+    import re
+    m = re.match(r"wip/(\d{4})-(\d{2})-(\d{2})", nombre)
+    if not m:
+        return None
+    try:
+        return time.mktime(datetime.date(int(m.group(1)), int(m.group(2)), int(m.group(3))).timetuple())
+    except (ValueError, OverflowError):
+        return None
+
+
+def dias_de_wip(nombre: str, inicio: float | str, ahora: float | None = None) -> int:
+    """Los días que lleva una rama wip: desde la fecha de su nombre (N 11.9) o, si no la trae, desde `inicio` (su primer
+    commit propio). Puro: la prueba lo mira sin git."""
+    desde = _fecha_en_nombre(nombre)
+    if desde is None:
+        try:
+            desde = float(inicio)
+        except (TypeError, ValueError):
+            return 0
+    return max(0, int(((ahora if ahora is not None else time.time()) - desde) // 86400))
+
+
+def wip_branches(path: str, ahora: float | None = None) -> list[dict]:
+    """2026-11-18: las ramas locales `wip/…` con los días que llevan y si pasan de `WIP_MAX_DIAS` (vencida). Sin fecha en
+    el nombre, cuenta desde su primer commit que no está en `main` (o `master`); si no hay, desde su último commit."""
+    ok, out, _ = _salida(path, "for-each-ref", "--format=%(refname:short)%1f%(committerdate:unix)", "refs/heads/wip")
+    if not ok:
+        return []
+    base = next((b for b in ("main", "master") if _salida(path, "rev-parse", "--verify", "--quiet", f"refs/heads/{b}")[0]), "")
+    ramas: list[dict] = []
+    for linea in out.splitlines():
+        partes = linea.split("\x1f")
+        if len(partes) != 2 or not partes[0].startswith("wip/"):
+            continue
+        nombre, inicio = partes
+        if _fecha_en_nombre(nombre) is None and base:
+            ok_log, propios, _ = _salida(path, "log", "--format=%ct", f"{base}..{nombre}")
+            if ok_log and propios.split():
+                inicio = propios.split()[-1]
+        dias = dias_de_wip(nombre, inicio, ahora)
+        ramas.append({"rama": nombre, "dias": dias, "vencida": dias > WIP_MAX_DIAS})
     return ramas
 
 

@@ -6,6 +6,10 @@
 // resultado editable aquí mismo) y Guardados (stash). «Panorama» es la tabla de todos para los
 // lotes, que se previsualizan antes de ejecutarse; Informes, otra vista. La salida de git, plegada abajo (F4).
 // Ninguna llamada a git aquí: todo lo hacen los controladores de Python (studio.*). Ver docs/reingenieria.md.
+// 2026-11-18 (rediseño aprobado, la forma de Fork): los repositorios a la izquierda (↑↓, un punto si hay cambios, las ramas
+// wip de más de 7 días en negativo), el grafo al centro y las diferencias a la derecha; Historial es la primera pestaña
+// (Ctrl+1) y Cambios la segunda (Ctrl+2). Los avisos sin acciones van a las notificaciones de KDE (Mensajes de gui-comun);
+// un análisis que termina con la ventana sin foco también notifica.
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls as QQC2
@@ -23,7 +27,12 @@ VentanaBase {
     readonly property var ops: studio.operaciones
     readonly property var registro: studio.acciones
     property string vista: "repo"                   // repo · panorama · informes
-    property int pestana: 0                         // 0 Cambios · 1 Historial · 2 Ramas · 3 Conflictos · 4 Guardados
+    property int pestana: 0                         // 0 Historial · 1 Cambios · 2 Ramas · 3 Conflictos · 4 Guardados
+    readonly property int pHistorial: 0
+    readonly property int pCambios: 1
+    readonly property int pRamas: 2
+    readonly property int pConflictos: 3
+    readonly property int pGuardados: 4
     property bool mostrarRepositorios: true
     property bool mostrarSalida: false
 
@@ -54,7 +63,7 @@ VentanaBase {
         category: "espacio"
         property alias repositorios: ventana.mostrarRepositorios
         property alias salida: ventana.mostrarSalida
-        property alias pestana: ventana.pestana
+        property alias pestanaRepo: ventana.pestana     // 2026-11-18: clave nueva (el orden de las pestañas cambió)
     }
 
     // ------------------------------------------------------------------ lo que Python pide a la interfaz
@@ -69,17 +78,17 @@ VentanaBase {
             case "enviar": ventana.abrirLote("enviar"); break
             case "sincronizar": ventana.abrirLote("sincronizar"); break
             case "sincronizar_cli": dialogoLote.abrir("sincronizar", true, ventana.alcance()); break
-            case "confirmar": ventana.verPestana(0); vistaCambios.confirmarCommit(); break
+            case "confirmar": ventana.verPestana(ventana.pCambios); vistaCambios.confirmarCommit(); break
             case "configurar": dialogoConfigurar.abrir(); break
             case "agrupar": dialogoGrupo.abrir(); break
             case "remotos": dialogoRemotos.abrir(); break
             case "rama_nueva": dialogoNombre.abrir("rama", ""); break
             case "etiqueta_nueva": dialogoNombre.abrir("etiqueta", ""); break
-            case "pestana_cambios": ventana.verPestana(0); break
-            case "pestana_historial": ventana.verPestana(1); break
-            case "pestana_ramas": ventana.verPestana(2); break
-            case "pestana_conflictos": ventana.verPestana(3); break
-            case "pestana_guardados": ventana.verPestana(4); break
+            case "pestana_historial": ventana.verPestana(ventana.pHistorial); break
+            case "pestana_cambios": ventana.verPestana(ventana.pCambios); break
+            case "pestana_ramas": ventana.verPestana(ventana.pRamas); break
+            case "pestana_conflictos": ventana.verPestana(ventana.pConflictos); break
+            case "pestana_guardados": ventana.verPestana(ventana.pGuardados); break
             case "guardar_cambios": dialogoGuardar.abrir(); break
             case "guardar_conflicto": vistaConflictos.guardar(); break
             case "autoria": if (ventana.espacio.diferencia.ruta) dialogoAutoria.abrir(ventana.espacio.diferencia.ruta, ""); break
@@ -93,7 +102,7 @@ VentanaBase {
             case "repositorios": ventana.mostrarRepositorios = !ventana.mostrarRepositorios; break
             case "salida": ventana.mostrarSalida = !ventana.mostrarSalida; break
             case "paleta": ventana.paleta.abrir(datos.texto || ""); break
-            case "commit": ventana.verPestana(1); vistaHistorial.elegir(datos.hash, false); break
+            case "commit": ventana.verPestana(ventana.pHistorial); vistaHistorial.elegir(datos.hash, false); break
             }
         }
     }
@@ -101,6 +110,8 @@ VentanaBase {
         target: ventana.repos
         function onAviso(texto, tipo) { ventana.notificar(texto, tipo) }
         function onIrA(nombre) { ventana.irA(nombre) }
+        // un análisis largo (con fetch) que termina con la ventana sin foco: el resumen, a las notificaciones de KDE
+        function onAnalizado(texto) { if (!ventana.active) ventana.notificar(texto, "positivo") }
     }
     Connections { target: ventana.espacio; function onAviso(texto, tipo) { ventana.notificar(texto, tipo) } }
     Connections {
@@ -112,7 +123,8 @@ VentanaBase {
     Connections {
         target: studio.informes
         function onAviso(texto, tipo) { ventana.notificar(texto, tipo) }
-        function onGenerado(ruta) { ventana.notificar("Informe guardado en " + ruta, "positivo", [{ texto: "Abrir", icono: "document-open", ejecutar: () => ventana.escritorio.abrirConAplicacion(ruta) }, { texto: "Mostrar en Dolphin", icono: "system-file-manager", ejecutar: () => ventana.escritorio.mostrarEnDolphin(ruta) }]) }
+        // 2026-11-18: sin acciones, va a las notificaciones de KDE; abrirlo o verlo en Dolphin, en la lista de Informes
+        function onGenerado(ruta) { ventana.notificar("Informe guardado en " + ruta, "positivo") }
     }
     Connections {
         target: ventana.registro
@@ -167,8 +179,8 @@ VentanaBase {
                         Layout.fillWidth: true
                         currentIndex: Math.min(ventana.pestana, count - 1)
                         onCurrentIndexChanged: ventana.pestana = currentIndex
-                        QQC2.TabButton { text: "Cambios" + (ventana.espacio.cuantosCambios ? " (" + (ventana.espacio.noPreparados.filas + ventana.espacio.preparados.filas) + ")" : ""); icon.name: "document-edit"; width: implicitWidth }
                         QQC2.TabButton { text: "Historial"; icon.name: "view-history"; width: implicitWidth }
+                        QQC2.TabButton { text: "Cambios" + (ventana.espacio.cuantosCambios ? " (" + (ventana.espacio.noPreparados.filas + ventana.espacio.preparados.filas) + ")" : ""); icon.name: "document-edit"; width: implicitWidth }
                         QQC2.TabButton { text: "Ramas y etiquetas"; icon.name: "vcs-branch"; width: implicitWidth }
                         QQC2.TabButton {
                             text: "Conflictos (" + ventana.espacio.conflictos.filas + ")"
@@ -182,14 +194,15 @@ VentanaBase {
                         Layout.fillWidth: true
                         Layout.fillHeight: true
                         currentIndex: pestanas.currentIndex
-                        VistaCambios { id: vistaCambios; espacio: ventana.espacio; ventana: ventana; onAutoria: ruta => dialogoAutoria.abrir(ruta, "") }
                         VistaHistorial {
                             id: vistaHistorial
                             espacio: ventana.espacio; ventana: ventana
                             onCrearRamaEn: hash => dialogoNombre.abrir("rama", hash)
                             onEtiquetarEn: hash => dialogoNombre.abrir("etiqueta", hash)
                             onAutoria: (ruta, ref) => dialogoAutoria.abrir(ruta, ref)
+                            onVerCambios: ventana.verPestana(ventana.pCambios)
                         }
+                        VistaCambios { id: vistaCambios; espacio: ventana.espacio; ventana: ventana; onAutoria: ruta => dialogoAutoria.abrir(ruta, "") }
                         VistaRamasEtiquetas {
                             espacio: ventana.espacio; ventana: ventana
                             onNuevaRama: desde => dialogoNombre.abrir("rama", desde)
@@ -244,6 +257,6 @@ VentanaBase {
     DialogoDirectorio { id: dialogoDirectorio }
     DialogoNombre { id: dialogoNombre; espacio: ventana.espacio; ventana: ventana }
     DialogoGuardar { id: dialogoGuardar; espacio: ventana.espacio }
-    DialogoAutoria { id: dialogoAutoria; espacio: ventana.espacio; onIrACommit: hash => { ventana.verPestana(1); vistaHistorial.elegir(hash, false) } }
+    DialogoAutoria { id: dialogoAutoria; espacio: ventana.espacio; onIrACommit: hash => { ventana.verPestana(ventana.pHistorial); vistaHistorial.elegir(hash, false) } }
     dialogoAjustes: DialogoAjustesStudio {}
 }

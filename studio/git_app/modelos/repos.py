@@ -42,8 +42,9 @@ def grupo_de(nombre: str) -> str:
 
 def fila_de(nombre: str, ruta: str, rama: str, habilitado: bool, estado: RepoStatus | None = None,
             conflictos: int = 0, actividad: str = "", remoto: str = "", upstream: str = "", sin_seguimiento: int = 0,
-            grupo: str = "") -> dict:
-    """Una fila del modelo a partir de la entrada del registro y, si lo hay, del análisis."""
+            grupo: str = "", wip: list | None = None) -> dict:
+    """Una fila del modelo a partir de la entrada del registro y, si lo hay, del análisis. `wip` (2026-11-18): las ramas
+    `wip/…` del repo con sus días (`git_service.wip_branches`); las que pasan de 7 (N 11.9) van en `wip_vencidas`."""
     if not habilitado:
         clave = "off"
     elif estado is None:
@@ -65,6 +66,7 @@ def fila_de(nombre: str, ruta: str, rama: str, habilitado: bool, estado: RepoSta
         "adelante": estado.ahead if estado else 0, "atras": estado.behind if estado else 0,
         "conflictos": conflictos, "ultimo": ultimo, "ultimo_completo": estado.last_commit if estado else "",
         "actividad": actividad, "remoto": remoto, "analizado": estado is not None,
+        "wip": list(wip or []), "wip_vencidas": [w for w in (wip or []) if w.get("vencida")] if habilitado else [],
     }
 
 
@@ -118,6 +120,7 @@ class ModeloRepos(QAbstractTableModel):
             "conflictos": sum(1 for x in habilitadas if x["conflictos"] > 0),
             "problemas": sum(1 for x in habilitadas if x["clave"] in ("no_encontrado", "no_repo")),
             "desactivados": sum(1 for x in f if not x["habilitado"]),
+            "wip_vencidas": sum(1 for x in habilitadas if x["wip_vencidas"]),
             "sin_analizar": sum(1 for x in habilitadas if not x["analizado"]),
             "grupos": sorted({x["grupo"] for x in f}),
         }

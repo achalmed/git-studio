@@ -131,7 +131,7 @@ Sobre `VentanaBase` (sin navegación, tabla, detalles ni consola impuestos):
   descartar, borrar rama o etiqueta, quitar del registro = eliminación (confirmación siempre). La verificación aparte:
   tras un `push`, ↑ debe quedar en 0; tras confirmar, el árbol sin lo preparado.
 - **Atajos de Git**: F5 actualizar (el repo y el estado de todos), Ctrl+Mayús+S sincronizar, Ctrl+Intro confirmar,
-  Ctrl+Mayús+F traer, Ctrl+Mayús+L obtener, Ctrl+Mayús+P enviar, Ctrl+1 · 2 · 3 · 4 pestañas, Ctrl+0 panorama,
+  Ctrl+Mayús+F traer, Ctrl+Mayús+L obtener, Ctrl+Mayús+P enviar, Ctrl+1 · 2 · 3 · 4 pestañas (desde el 2026-11-18, Ctrl+1 es Historial y Ctrl+2 Cambios), Ctrl+0 panorama,
   Ctrl+Mayús+B nueva rama, F4 salida, F11 pantalla completa, Ctrl+F buscar repositorio; en las listas de archivos,
   Intro prepara o quita y Supr descarta.
 

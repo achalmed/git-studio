@@ -107,8 +107,9 @@ def construir(app: Aplicacion) -> dict:
     acciones.registrar("editar.todo", "Seleccionar &todo (panorama)", "edit-select-all", StandardKey.SelectAll, "Editar", al_disparar=pedir("seleccionar_todo"))
     acciones.registrar("editar.invertir", "&Invertir selección (panorama)", "edit-select-invert", "Ctrl+Shift+A", "Editar", al_disparar=pedir("invertir_seleccion"))
     # --- Ver
-    acciones.registrar("ver.cambios", "&Cambios", "document-edit", "Ctrl+1", "Ver", al_disparar=pedir("pestana_cambios"))
-    acciones.registrar("ver.historial", "&Historial", "view-history", "Ctrl+2", "Ver", al_disparar=pedir("pestana_historial"))
+    # 2026-11-18: el grafo es el centro (la forma de Fork): Historial es Ctrl+1 y Cambios Ctrl+2
+    acciones.registrar("ver.historial", "&Historial", "view-history", "Ctrl+1", "Ver", al_disparar=pedir("pestana_historial"))
+    acciones.registrar("ver.cambios", "&Cambios", "document-edit", "Ctrl+2", "Ver", al_disparar=pedir("pestana_cambios"))
     acciones.registrar("ver.ramas", "&Ramas y etiquetas", "vcs-branch", "Ctrl+3", "Ver", al_disparar=pedir("pestana_ramas"))
     acciones.registrar("ver.conflictos", "C&onflictos", "vcs-conflicting", "Ctrl+4", "Ver", al_disparar=pedir("pestana_conflictos"))
     acciones.registrar("ver.guardados", "&Guardados (stash)", "document-save", "Ctrl+5", "Ver", al_disparar=pedir("pestana_guardados"))
@@ -182,7 +183,7 @@ def construir(app: Aplicacion) -> dict:
     acciones.definir_menus([
         ("&Archivo", ["archivo.anadir", "archivo.descubrir", "archivo.clonar", "|", "archivo.dolphin", "archivo.terminal", "|", "app.salir"]),
         ("&Editar", ["editar.filtrar", "|", "editar.todo", "editar.invertir"]),
-        ("&Ver", ["ver.cambios", "ver.historial", "ver.ramas", "ver.conflictos", "ver.guardados", "|", "ver.panorama", "ver.informes", "|",
+        ("&Ver", ["ver.historial", "ver.cambios", "ver.ramas", "ver.conflictos", "ver.guardados", "|", "ver.panorama", "ver.informes", "|",
                   "ver.repositorios", "ver.salida",
                   ("C&olumnas del panorama", ["ver.col.rama", "ver.col.cambios", "ver.col.ultimo", "ver.col.actividad", "ver.col.ruta", "ver.col.remoto"]),
                   "|", "ventana.pantalla_completa"]),

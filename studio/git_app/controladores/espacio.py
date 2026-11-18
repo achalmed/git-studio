@@ -35,7 +35,9 @@ ROLES_FILA = ("tipo", "trozo", "izqNum", "izq", "izqTipo", "derNum", "der", "der
 ROLES_GUARDADO = ("ref", "mensaje", "rama", "hace", "hash")
 ROLES_AUTORIA = ("numero", "texto", "hash", "corto", "autor", "hace", "resumen")
 ROLES_COMMIT = ("hash", "corto", "resumen", "autor", "hace", "refs", "columna", "segmentos", "colores", "carriles", "cabeza")
-ROLES_RAMA = ("nombre", "tipo", "actual", "upstream", "adelante", "atras", "sinRemoto", "objeto", "asunto", "hace")
+ROLES_RAMA = ("nombre", "tipo", "actual", "upstream", "adelante", "atras", "sinRemoto", "objeto", "asunto", "hace",
+              "dias", "vencida")                      # 2026-11-18: días de una rama wip/… y si pasa de 7 (N 11.9)
+ROLES_ARCHIVO_COMMIT = ("tipo", "ruta", "origen", "nombre", "carpeta", "anadidas", "quitadas")
 LIMITE_HISTORIAL = 400
 
 
@@ -137,7 +139,7 @@ class Espacio(QObject):
         self._preparados = ModeloLista(ROLES_ARCHIVO, parent=self)
         self._conflictos = ModeloLista(ROLES_ARCHIVO, parent=self)
         self._historial = ModeloLista(ROLES_COMMIT, parent=self)
-        self._archivos_commit = ModeloLista(("tipo", "ruta", "origen", "nombre", "carpeta"), parent=self)
+        self._archivos_commit = ModeloLista(ROLES_ARCHIVO_COMMIT, parent=self)
         self._ramas = ModeloLista(ROLES_RAMA, parent=self)
         self._diff = Diferencia(self)
         self._diff_commit = Diferencia(self)
@@ -244,6 +246,10 @@ class Espacio(QObject):
             rama = git_service.current_branch(ruta)
             upstream = git_service.upstream_of(ruta, rama) if rama else ""
             ramas = git_service.branches_detail(ruta)
+            wip = {w["rama"]: w for w in git_service.wip_branches(ruta)}
+            for r in ramas:
+                w = wip.get(r["nombre"]) if r["tipo"] == "local" else None
+                r["dias"], r["vencida"] = (w["dias"], w["vencida"]) if w else (-1, False)
             actual = next((r for r in ramas if r["actual"]), {})
             fusion = git_service.merge_in_progress(ruta)
             cabezas = git_service.merge_heads(ruta) if fusion else {}
@@ -275,7 +281,8 @@ class Espacio(QObject):
                         "fusion": d["fusion"], "nuestra": d["cabezas"].get("nuestra", ""), "suya": d["cabezas"].get("suya", ""),
                         "cherryPick": d["cabezas"].get("tipo") == "cherry-pick", "guardados": len(d.get("guardados", [])),
                         "sinCommits": d["sin_commits"], "commits": len(d["commits"]),
-                        "masHistorial": len(d["commits"]) >= self._limite}
+                        "masHistorial": len(d["commits"]) >= self._limite,
+                        "wipVencidas": [r["nombre"] for r in d["ramas"] if r.get("vencida")]}
         self._cargado_en = time.time()
         self._vigilar()
         self.cambiado.emit()
@@ -502,8 +509,10 @@ class Espacio(QObject):
 
     def _poner_archivos_commit(self) -> None:
         archivos = git_service.commit_files(self._ruta, self._commit.get("hash", ""), self._comparar)
+        cifras = git_service.commit_numstat(self._ruta, self._commit.get("hash", ""), self._comparar)
         for a in archivos:
             a["carpeta"], _, a["nombre"] = a["ruta"].rpartition("/")
+            a["anadidas"], a["quitadas"] = cifras.get(a["ruta"], (0, 0))
         self._archivos_commit.poner(archivos)
         self._diff_commit.limpiar()
         self.commitCambiado.emit()
