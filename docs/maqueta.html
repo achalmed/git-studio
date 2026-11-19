@@ -3,65 +3,751 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Maqueta — Git Studio</title>
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
+<title>Maqueta de Git Studio</title>
 <style>
-/* Variables de respaldo: imitan las del anfitrión donde se mostró la maqueta. */
-:root{color-scheme:light;
---bg-primary:#ffffff;--surface-1:#f4f3ef;--surface-2:#ffffff;
---text-primary:#1c1c1e;--text-secondary:#6b6b66;--text-muted:#8e8e88;
---text-accent:#2563eb;--text-success:#15803d;--text-warning:#b45309;--text-danger:#b91c1c;
---border:rgba(0,0,0,.12);--border-strong:rgba(0,0,0,.24);--border-accent:#2563eb;--border-danger:#dc2626;--border-warning:#d97706;
---bg-accent:#dbe7fd;--bg-accent-muted:#eef3fe;--bg-success:#dcfce7;--bg-warning:#fef3c7;--bg-danger:#fee2e2;
---fill-accent:#2563eb;--fill-success:#16a34a;--fill-warning:#d97706;--fill-danger:#dc2626;--fill-ghost-selected:rgba(0,0,0,.06);
---on-accent:#ffffff;--radius:8px;
---font-sans:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;--font-mono:"JetBrains Mono",ui-monospace,monospace;--font-voice:Georgia,"Source Serif 4",serif}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;
---bg-primary:#1c1c1e;--surface-1:#242426;--surface-2:#2c2c2e;
---text-primary:#f5f5f0;--text-secondary:#a0a09a;--text-muted:#7c7c76;
---text-accent:#7aa7ff;--text-success:#4ade80;--text-warning:#fbbf24;--text-danger:#f87171;
---border:rgba(255,255,255,.12);--border-strong:rgba(255,255,255,.24);--border-accent:#7aa7ff;
---bg-accent:#1e3a6e;--bg-accent-muted:#1a2740;--bg-success:#14532d;--bg-warning:#4a3410;--bg-danger:#4c1d1d;
---fill-ghost-selected:rgba(255,255,255,.08)}}
-body{margin:0;padding:24px 16px;background:var(--bg-primary);color:var(--text-primary);font-family:var(--font-sans);font-size:14px;line-height:1.5}
-main{max-width:1100px;margin:0 auto}
-.encabezado{margin:0 0 14px}.encabezado h1{font-size:18px;font-weight:600;margin:0}
-.encabezado p{margin:4px 0 0;color:var(--text-secondary);font-size:12px}
-button{font:inherit;color:var(--text-primary);background:var(--surface-2);border:0.5px solid var(--border-strong);border-radius:var(--radius);cursor:pointer}
-input,select,textarea{font:inherit;color:inherit}
-.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
-</style>
-<style>
-/* La metáfora de Git Studio: Como Fork: los repos con sus flechas de adelante y atrás a la izquierda, el grafo de ramas al centro y las diferencias a la derecha. Las ramas wip vencidas se marcan en la lista. Acento propio #ea580c; en la app el color sale del tema de KDE. */
-.nota-maqueta{color:var(--text-secondary);font-size:13px;margin:0 0 12px;max-width:820px}
-.win{border:0.5px solid var(--border);border-radius:12px;overflow:hidden;font-size:12px;background:var(--surface-2);box-shadow:0 8px 30px rgb(0 0 0 / .10)}
-.tit{display:flex;align-items:center;gap:8px;padding:6px 10px;border-bottom:0.5px solid var(--border);background:var(--surface-1)}
-.mut{color:var(--text-secondary);font-size:11px}
-.mono{font-family:var(--font-mono);font-size:11px;line-height:1.55}
-.row{display:flex;align-items:center;gap:6px}
-.btn{font-size:11px;padding:3px 9px}
-.pane{border-right:0.5px solid var(--border);padding:8px;overflow:hidden}
-.dt{width:8px;height:8px;border-radius:50%;display:inline-block;flex:none}
+/* La metáfora: Fork. Los repositorios a la izquierda con su adelante y atrás, el grafo de ramas al centro, el commit con sus archivos y su diferencia a la derecha. Neutros de Lliphi; el acento naranja es el del studio (en la app, el color sale del tema de KDE). */
+:root{
+  --n0:#fbfcfd;--n1:#f2f3f5;--n2:#ecedef;--n3:#e0e1e5;--n4:#ccced2;--n5:#66676c;--n6:#4b4d53;--n7:#1d1f24;
+  --acento:#ea580c;--acento-t:#b8460a;--pos:#137738;--neg:#b63132;--neu:#915b00;--info:#286cab;
+  --l0:#ea580c;--l1:#286cab;--l2:#6a46c2;--l3:#137738;
+  --mas:color-mix(in oklab,#137738 15%,transparent);--menos:color-mix(in oklab,#b63132 14%,transparent);
+  --ui:Inter,"Noto Sans",system-ui,sans-serif;--mono:"JetBrains Mono","JetBrainsMono Nerd Font",ui-monospace,monospace;
+  color-scheme:light;
+}
+:root[data-theme="dark"]{
+  --n0:#101012;--n1:#161719;--n2:#1b1c1e;--n3:#232426;--n4:#3d3e42;--n5:#97989c;--n6:#bcbec1;--n7:#eaebed;
+  --acento:#f97316;--acento-t:#fdba74;--pos:#6fc884;--neg:#fb817a;--neu:#ebb25f;--info:#7fb6ee;
+  --l0:#f97316;--l1:#7fb6ee;--l2:#b79cf0;--l3:#6fc884;
+  --mas:color-mix(in oklab,#6fc884 16%,transparent);--menos:color-mix(in oklab,#fb817a 15%,transparent);
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--n2);color:var(--n7);font:13px/1.5 var(--ui);padding:16px}
+button{font:inherit;color:inherit}
+button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--acento);outline-offset:1px}
+.mandos{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;margin:0 auto 10px;max-width:1320px}
+.mandos .grupo{display:flex;gap:2px;flex-wrap:wrap;align-items:center}
+.mandos .rot{color:var(--n5);margin-right:6px}
+.mandos button{border:1px solid var(--n4);background:var(--n0);padding:4px 10px;border-radius:4px;cursor:pointer}
+.mandos button[aria-pressed="true"]{background:var(--acento);border-color:var(--acento);color:#fff}
+.nota-maqueta{max-width:1320px;margin:0 auto 10px;color:var(--n5)}
+.ventana{max-width:1320px;margin:0 auto;background:var(--n1);border:1px solid var(--n4);border-radius:8px;overflow:hidden;box-shadow:0 8px 30px rgb(0 0 0 / .12);display:flex;flex-direction:column;position:relative}
+.ventana.celular{max-width:390px}
+.titulo{display:flex;align-items:center;gap:8px;padding:6px 10px;background:var(--n2);border-bottom:1px solid var(--n3);color:var(--n6)}
+.titulo .t{flex:1;text-align:center;font-weight:500;color:var(--n7);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.titulo i{width:12px;height:12px;border-radius:50%;background:var(--n4);display:inline-block}
+.menu{display:flex;gap:2px;padding:2px 6px;border-bottom:1px solid var(--n3);flex-wrap:wrap;position:relative}
+.menu button{background:none;border:0;padding:3px 8px;border-radius:4px;cursor:pointer}
+.menu button.on{background:var(--n3)}
+.desp{position:absolute;z-index:6;background:var(--n0);border:1px solid var(--n4);border-radius:6px;box-shadow:0 8px 24px rgb(0 0 0 / .22);padding:4px;min-width:290px;display:grid}
+.desp span{display:flex;justify-content:space-between;gap:24px;padding:4px 10px;border-radius:4px;cursor:pointer;white-space:nowrap}
+.desp span:hover{background:color-mix(in oklab,var(--acento) 14%,transparent)}
+.desp span.off{color:var(--n5);cursor:default}
+.desp span.off:hover{background:none}
+.desp kbd{font:11.5px var(--ui);color:var(--n5)}
+.desp hr{border:0;border-top:1px solid var(--n3);margin:3px 4px;width:auto}
+.barra{display:flex;align-items:center;gap:4px;padding:5px 8px;border-bottom:1px solid var(--n3);flex-wrap:wrap}
+.b{display:inline-flex;align-items:center;gap:5px;border:1px solid transparent;background:none;padding:3px 8px;border-radius:4px;white-space:nowrap;cursor:pointer;color:var(--n7)}
+.b:hover{background:var(--n2)}
+.b svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.b .cnt{font-variant-numeric:tabular-nums;color:var(--acento-t);font-weight:500}
+.b.marco{border-color:var(--n4);background:var(--n0)}
+.b.prim{background:var(--acento);border-color:var(--acento);color:#fff}
+.b.prim:hover{filter:brightness(1.06)}
+.b.peligro{color:var(--neg);border-color:color-mix(in oklab,var(--neg) 45%,transparent)}
+.b[disabled]{opacity:.45;cursor:not-allowed}
+.sep{width:1px;height:18px;background:var(--n3);flex:none}
+.esp{flex:1}
+.paleta-b{border:1px solid var(--n4);background:var(--n0);border-radius:4px;padding:3px 9px;color:var(--n5);min-width:240px;text-align:left;cursor:pointer}
+.cuerpo{display:grid;grid-template-columns:250px minmax(0,1fr);min-height:640px}
+.repos{border-right:1px solid var(--n3);background:var(--n1);display:flex;flex-direction:column;min-width:0}
+.buscar{margin:8px 8px 6px;border:1px solid var(--n4);background:var(--n0);border-radius:4px;padding:4px 8px;color:var(--n5)}
+.filtros{display:flex;flex-wrap:wrap;gap:4px;padding:0 8px 6px}
+.filtros span{border:1px solid var(--n3);border-radius:4px;padding:1px 7px;font-size:11.5px;color:var(--n6);cursor:pointer;background:var(--n0)}
+.filtros span.on{border-color:var(--acento);color:var(--n7);background:color-mix(in oklab,var(--acento) 12%,var(--n0))}
+.filtros span.mal{color:var(--neg)}
+.panorama-l{margin:0 8px 6px;padding:4px 8px;border-radius:4px;display:flex;justify-content:space-between;cursor:pointer;color:var(--n6)}
+.panorama-l.on{background:color-mix(in oklab,var(--acento) 16%,transparent);color:var(--n7)}
+.lista-repos{overflow:auto;flex:1;padding:0 4px 8px}
+.grp{display:flex;justify-content:space-between;align-items:center;padding:6px 6px 2px;font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:var(--n5);cursor:pointer;user-select:none}
+.grp::before{content:"";width:0;height:0;border:4px solid transparent;border-top-color:var(--n5);margin:4px 5px 0 0}
+.grp.plegado::before{border-top-color:transparent;border-left-color:var(--n5);margin:0 5px 0 3px}
+.grp b{flex:1;font-weight:500}
+.repo{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 6px;padding:3px 8px 3px 18px;border-radius:4px;cursor:pointer}
+.repo:hover{background:var(--n2)}
+.repo.on{background:color-mix(in oklab,var(--acento) 16%,transparent)}
+.repo .nom{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:6px}
+.repo .nom i{width:7px;height:7px;border-radius:50%;background:var(--acento);flex:none}
+.repo .ad{font-size:11.5px;color:var(--n5);font-variant-numeric:tabular-nums;white-space:nowrap}
+.repo .ad b{color:var(--acento-t);font-weight:500}
+.repo .sub{grid-column:1/-1;font-size:11px;color:var(--n5);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.repo .sub.mal{color:var(--neg)}
+.repo.off{opacity:.55}
+.aviso{margin:6px 8px 8px;border:1px solid color-mix(in oklab,var(--neu) 45%,transparent);background:color-mix(in oklab,var(--neu) 10%,transparent);border-radius:4px;padding:6px 8px;font-size:12px;cursor:pointer}
+.pie-repos{display:flex;gap:4px;padding:6px 8px;border-top:1px solid var(--n3)}
+.principal{display:flex;flex-direction:column;min-width:0}
+.cab-repo{display:flex;align-items:center;gap:10px;padding:8px 12px;border-bottom:1px solid var(--n3);flex-wrap:wrap;background:var(--n0)}
+.cab-repo h2{margin:0;font-size:15px;font-weight:600}
+.cab-repo .ruta{color:var(--n5);font-family:var(--mono);font-size:11.5px}
+.rama-b{border:1px solid var(--n4);border-radius:4px;padding:2px 8px;font-family:var(--mono);font-size:12px;background:var(--n1);cursor:pointer}
+.fusion{color:var(--neg);font-size:12px;font-weight:500}
+.pestanas{display:flex;border-bottom:1px solid var(--n3);padding:0 6px;overflow-x:auto;background:var(--n1)}
+.pestanas span{padding:7px 10px;color:var(--n5);border-bottom:2px solid transparent;cursor:pointer;white-space:nowrap}
+.pestanas span.on{color:var(--n7);border-bottom-color:var(--acento)}
+.pestanas small{color:var(--n5);margin-left:3px}
+.pestanas span.mal small{color:var(--neg)}
+.vista{flex:1;min-height:0;display:flex;min-width:0;background:var(--n0)}
+.vista>*{min-width:0}
+.mono{font-family:var(--mono);font-size:12px}
+.suave{color:var(--n5);font-size:11.5px}
+/* historial */
+.hist{display:grid;grid-template-columns:minmax(0,1fr) 450px;flex:1}
+.grafo{position:relative;border-right:1px solid var(--n3);overflow:hidden}
+.grafo svg{position:absolute;left:0;top:0}
+.fila{height:28px;display:flex;align-items:center;gap:8px;padding-right:10px;cursor:pointer;white-space:nowrap}
+.fila:hover{background:var(--n1)}
+.fila.on{background:color-mix(in oklab,var(--acento) 14%,transparent)}
+.fila.cmp{background:color-mix(in oklab,var(--info) 14%,transparent)}
+.fila .msg{flex:1;overflow:hidden;text-overflow:ellipsis}
+.fila .h{color:var(--n5);font-family:var(--mono);font-size:11.5px}
+.fila .q{color:var(--n5);font-size:11.5px;width:96px;overflow:hidden;text-overflow:ellipsis}
+.fila .f{color:var(--n5);font-size:11.5px;width:70px;text-align:right}
+.fila.wt .msg{color:var(--n6);font-style:italic}
+.ref{font-size:11px;border-radius:3px;padding:0 5px;border:1px solid;line-height:17px;flex:none}
+.ref.head{background:var(--acento);border-color:var(--acento);color:#fff;font-weight:500}
+.ref.rama{border-color:color-mix(in oklab,var(--c) 60%,transparent);color:var(--c);background:color-mix(in oklab,var(--c) 10%,transparent)}
+.ref.rem{border-color:var(--n4);color:var(--n6)}
+.ref.tag{border-color:var(--n4);color:var(--n6);border-style:dashed}
+.ref.vencida{border-color:var(--neg);color:var(--neg);background:color-mix(in oklab,var(--neg) 10%,transparent)}
+.detalle{display:flex;flex-direction:column;min-width:0;background:var(--n1)}
+.det-cab{padding:10px 12px;border-bottom:1px solid var(--n3);display:grid;gap:3px}
+.det-cab b{font-weight:600}
+.det-cab .meta{display:flex;gap:10px;flex-wrap:wrap;color:var(--n5);font-size:11.5px}
+.archivos{border-bottom:1px solid var(--n3);padding:4px}
+.arch{display:grid;grid-template-columns:16px minmax(0,1fr) auto 54px;gap:6px;align-items:center;padding:3px 6px;border-radius:4px;cursor:pointer}
+.arch:hover{background:var(--n2)}
+.arch.on{background:color-mix(in oklab,var(--acento) 14%,transparent)}
+.arch .e{font:600 10.5px var(--mono);text-align:center;border-radius:3px;color:#fff;line-height:15px}
+.e.M{background:var(--info)}.e.A{background:var(--pos)}.e.D{background:var(--neg)}.e.U{background:var(--neu)}.e.R{background:var(--l2)}
+.arch .p{font-family:var(--mono);font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;direction:rtl;text-align:left}
+.arch .n{font-size:11.5px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.arch .n .ma{color:var(--pos)}.arch .n .me{color:var(--neg)}
+.barrita{display:flex;height:6px;border-radius:2px;overflow:hidden;background:var(--n3)}
+.barrita i:first-child{background:var(--pos)}.barrita i:last-child{background:var(--neg)}
+/* diferencia lado a lado */
+.dif{flex:1;overflow:auto;font:11.5px/18px var(--mono);background:var(--n0)}
+.dif .cabd{position:sticky;top:0;background:var(--n2);border-bottom:1px solid var(--n3);padding:3px 8px;font-family:var(--ui);font-size:11.5px;color:var(--n6);display:flex;justify-content:space-between;gap:8px;z-index:1}
+.lin{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.lin>div{display:grid;grid-template-columns:34px minmax(0,1fr);border-right:1px solid var(--n3);min-width:0}
+.lin>div>span:first-child{color:var(--n5);text-align:right;padding-right:6px;user-select:none}
+.lin>div>span:last-child{white-space:pre;overflow:hidden;text-overflow:ellipsis;padding-right:6px}
+.lin .me{background:var(--menos)}.lin .ma{background:var(--mas)}
+.lin .va{background:repeating-linear-gradient(135deg,transparent 0 5px,var(--n2) 5px 7px)}
+.lin.uno{grid-template-columns:minmax(0,1fr)}
+.lin.trozo{background:var(--n2);color:var(--n5);grid-template-columns:1fr;padding:0 8px;font-family:var(--ui);font-size:11px}
+.lin.tocable{cursor:pointer}
+.lin.sel>div{box-shadow:inset 3px 0 0 var(--acento)}
+.lin.sel .ma,.lin.sel .me{filter:saturate(1.8)}
+/* cambios */
+.cambios{display:grid;grid-template-columns:290px minmax(0,1fr);flex:1}
+.col-arch{border-right:1px solid var(--n3);display:flex;flex-direction:column;background:var(--n1)}
+.col-arch h4,.tit4{margin:0;padding:8px 10px 4px;font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:var(--n5);font-weight:500;display:flex;justify-content:space-between;align-items:center}
+.col-arch h4 button{font-size:11px;text-transform:none;letter-spacing:0;border:0;background:none;color:var(--acento-t);cursor:pointer}
+.commit{margin-top:auto;border-top:1px solid var(--n3);padding:10px;display:grid;gap:6px}
+.campo{border:1px solid var(--n4);background:var(--n0);border-radius:4px;padding:5px 8px;color:var(--n7);font:inherit;width:100%}
+textarea.campo{resize:vertical;min-height:60px}
+.lbl{font-size:11.5px;color:var(--n5);display:flex;justify-content:space-between;gap:8px}
+.lbl .mal{color:var(--neg)}.lbl .ok{color:var(--pos)}
+.chk{display:flex;gap:6px;align-items:center;font-size:12.5px;cursor:pointer}
+.chk input{accent-color:var(--acento);margin:0}
+.dif-col{display:flex;flex-direction:column;min-width:0}
+.barra-lin{display:flex;gap:6px;align-items:center;padding:5px 8px;border-bottom:1px solid var(--n3);background:color-mix(in oklab,var(--acento) 10%,var(--n1));flex-wrap:wrap}
+/* ramas */
+.ramas{flex:1;padding:12px 14px;display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:14px;align-content:start;overflow:auto}
+.tabla{width:100%;border-collapse:collapse;font-size:12.5px}
+.tabla th{text-align:left;font-weight:500;color:var(--n5);font-size:11.5px;padding:4px 8px;border-bottom:1px solid var(--n3);white-space:nowrap;cursor:pointer;user-select:none}
+.tabla th.ord::after{content:" ↓";color:var(--acento-t)}
+.tabla th.ord.asc::after{content:" ↑"}
+.tabla td{padding:4px 8px;border-bottom:1px solid var(--n2);white-space:nowrap}
+.tabla tr.on td{background:color-mix(in oklab,var(--acento) 12%,transparent)}
+.tabla tr{cursor:pointer}
+.tabla td.mal{color:var(--neg)}
+.tabla .num{text-align:right;font-variant-numeric:tabular-nums}
+.caja{border:1px solid var(--n3);border-radius:6px;background:var(--n1);overflow:hidden}
+.caja .tit4{padding:8px 10px}
+.caja .acc{display:flex;gap:4px;flex-wrap:wrap;padding:8px 10px;border-top:1px solid var(--n3)}
+.lista-s{display:grid;padding:2px 4px 6px}
+.lista-s span{display:flex;justify-content:space-between;gap:8px;padding:3px 6px;border-radius:4px}
+.lista-s small{color:var(--n5)}
+/* conflictos */
+.confl{flex:1;display:grid;grid-template-columns:250px minmax(0,1fr);min-height:0}
+.confl .lado{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);border-bottom:1px solid var(--n3)}
+.confl .lado .dif{max-height:200px}
+.resultado{display:flex;flex-direction:column;min-height:0;flex:1}
+.resultado textarea{flex:1;min-height:200px;border:0;border-top:1px solid var(--n3);background:var(--n0);color:var(--n7);font:12px/19px var(--mono);padding:6px 10px;resize:none;outline:none}
+.banda{padding:7px 12px;border-bottom:1px solid color-mix(in oklab,var(--neg) 40%,transparent);background:color-mix(in oklab,var(--neg) 9%,transparent);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+/* guardados */
+.guard{flex:1;display:grid;grid-template-columns:320px minmax(0,1fr)}
+.stash{padding:8px 10px;border-bottom:1px solid var(--n3);cursor:pointer;display:grid;gap:2px}
+.stash.on{background:color-mix(in oklab,var(--acento) 14%,transparent)}
+.stash .mono{color:var(--acento-t)}
+/* panorama */
+.pano{flex:1;display:flex;flex-direction:column;min-width:0}
+.pano .envol{overflow:auto;flex:1}
+.pano .tabla td:first-child{width:28px}
+.chispa{display:inline-flex;gap:2px;align-items:flex-end;height:14px;vertical-align:middle}
+.chispa i{width:4px;background:var(--acento);border-radius:1px;opacity:.75}
+.pano .acciones{display:flex;gap:6px;align-items:center;padding:6px 10px;border-bottom:1px solid var(--n3);flex-wrap:wrap;background:var(--n1)}
+/* salida */
+.salida{border-top:1px solid var(--n3);background:var(--n1)}
+.salida .pestanas{background:none}
+.salida pre{margin:0;padding:6px 12px;font:11.5px/1.55 var(--mono);color:var(--n6);max-height:120px;overflow:auto;white-space:pre-wrap}
+.estado{display:flex;gap:14px;padding:4px 12px;border-top:1px solid var(--n3);background:var(--n2);color:var(--n5);font-size:11.5px;flex-wrap:wrap}
+.estado .tarea{color:var(--n7)}
+.estado .tarea.ok{color:var(--pos)}
+.estado .esp{flex:1}
+/* diálogos */
+.capa{position:absolute;inset:0;background:rgb(16 16 18 / .42);display:flex;align-items:flex-start;justify-content:center;padding-top:70px;z-index:8}
+.dialogo{background:var(--n1);color:var(--n7);border:1px solid var(--n4);border-radius:8px;width:min(720px,94%);box-shadow:0 12px 40px rgb(0 0 0 / .3);display:flex;flex-direction:column;max-height:calc(100% - 90px)}
+.dialogo.chico{width:min(480px,94%)}
+.dialogo .cab{padding:10px 14px;border-bottom:1px solid var(--n3);font-weight:600;display:flex;justify-content:space-between;gap:8px}
+.dialogo .cuerpo-d{padding:12px 14px;display:grid;gap:10px;overflow:auto}
+.dialogo .pie{padding:10px 14px;border-top:1px solid var(--n3);display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;align-items:center}
+.mensaje{border:1px solid color-mix(in oklab,var(--c) 45%,transparent);background:color-mix(in oklab,var(--c) 10%,transparent);border-radius:4px;padding:6px 9px;font-size:12.5px}
+.plan{display:grid;border:1px solid var(--n3);border-radius:6px;background:var(--n0)}
+.plan .pf{display:grid;grid-template-columns:22px 150px minmax(0,1fr) auto;gap:8px;padding:5px 10px;border-bottom:1px solid var(--n2);align-items:center}
+.plan .pf:last-child{border-bottom:0}
+.plan .pf .mot{font-size:11.5px;color:var(--n5);text-align:right}
+.plan .pf .mot.mal{color:var(--neg)}.plan .pf .mot.ok{color:var(--pos)}
+.plan .pf.salta{color:var(--n5)}
+.paleta{width:min(560px,94%)}
+.paleta input{border:0;border-bottom:1px solid var(--n3);background:none;color:var(--n7);font:15px var(--ui);padding:12px 14px;outline:none;width:100%}
+.paleta .res{max-height:320px;overflow:auto;padding:4px}
+.paleta .res span{display:flex;justify-content:space-between;gap:12px;padding:5px 10px;border-radius:4px;cursor:pointer}
+.paleta .res span.on{background:color-mix(in oklab,var(--acento) 16%,transparent)}
+.paleta .res small{color:var(--n5)}
+.abajo-cel{display:none}
+.notas{max-width:1320px;margin:18px auto 0;background:var(--n0);border:1px solid var(--n3);border-radius:8px;padding:14px 18px;color:var(--n6)}
+.notas h2{font-size:15px;margin:0 0 8px;color:var(--n7)}
+.notas li{margin-bottom:5px}
+:root[data-theme="dark"] .b.prim,:root[data-theme="dark"] .mandos button[aria-pressed="true"],:root[data-theme="dark"] .ref.head{color:#2a1003}
+[hidden]{display:none!important}
+/* celular */
+.celular .menu,.celular .solo-esc{display:none!important}
+.celular .cuerpo{grid-template-columns:minmax(0,1fr);min-height:0}
+.celular .repos{display:none;border-right:0}
+.celular.ver-repos .repos{display:flex;min-height:520px}
+.celular.ver-repos .principal{display:none}
+.celular .hist,.celular .cambios,.celular .confl,.celular .guard,.celular .ramas{grid-template-columns:minmax(0,1fr)}
+.celular .grafo{border-right:0;border-bottom:1px solid var(--n3)}
+.celular .fila .q,.celular .fila .h{display:none}
+.celular .lin{grid-template-columns:minmax(0,1fr)}
+.celular .lin>div.va,.celular .lin>div:nth-child(2):not(.ma){display:none}
+.celular .confl .lado{grid-template-columns:minmax(0,1fr)}
+.celular .col-conf{border-right:0!important;border-bottom:1px solid var(--n3)}
+.celular .col-arch{border-right:0;border-bottom:1px solid var(--n3)}
+.celular .tabla .oc{display:none}
+.celular .ramas .tabla td:first-child{white-space:normal;overflow-wrap:anywhere}
+.celular .fila{overflow:hidden}
+.celular .ref{min-width:0;max-width:55%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.celular .paleta-b{min-width:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.celular .capa{padding-top:0;align-items:flex-end}
+@media (max-width:760px){.celular .capa{position:fixed}}
+.celular .dialogo{width:100%;border-radius:12px 12px 0 0;max-height:92%}
+.celular .plan .pf{grid-template-columns:22px minmax(0,1fr)}
+.celular .plan .pf>*:nth-child(n+3){grid-column:2;text-align:left}
+.celular .plan .pf{grid-template-columns:22px minmax(0,1fr)!important}
+.celular .estado{display:none}
+.celular .abajo-cel{display:flex;justify-content:space-around;border-top:1px solid var(--n3);background:var(--n1);padding:6px 2px 8px;font-size:11px;color:var(--n5)}
+.abajo-cel span{display:grid;justify-items:center;gap:2px;cursor:pointer}
+.abajo-cel span::before{content:"";width:18px;height:18px;border-radius:4px;border:1.5px solid currentColor}
+.abajo-cel span.on{color:var(--acento-t)}
+.celular .salida{display:none}
 </style>
 </head>
 <body>
-<main>
-<header class="encabezado"><h1>Maqueta — Git Studio</h1>
-<p>Aprobada el 2026-11-18 (versión «identidad propia»).</p></header>
-<p class="nota-maqueta">Como Fork: los repos con sus flechas de adelante y atrás a la izquierda, el grafo de ramas al centro y las diferencias a la derecha. Las ramas wip vencidas se marcan en la lista.</p>
-<div id="vista" aria-label="Ventana de Git Studio"></div>
-</main>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-act" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/></symbol>
+  <symbol id="i-traer" viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 14-5"/><path d="M20 12a8 8 0 0 1-14 5"/><path d="M18 3v4h-4M6 21v-4h4"/></symbol>
+  <symbol id="i-bajar" viewBox="0 0 24 24"><path d="M12 4v12"/><path d="m6 11 6 6 6-6"/><path d="M5 20h14"/></symbol>
+  <symbol id="i-subir" viewBox="0 0 24 24"><path d="M12 20V8"/><path d="m6 13 6-6 6 6"/><path d="M5 4h14"/></symbol>
+  <symbol id="i-sync" viewBox="0 0 24 24"><path d="M7 7h11l-3-3M17 17H6l3 3"/></symbol>
+  <symbol id="i-carpeta" viewBox="0 0 24 24"><path d="M3 7h6l2 2h10v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/></symbol>
+  <symbol id="i-term" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 9 3 3-3 3M13 15h4"/></symbol>
+</svg>
+
+<div class="mandos" role="toolbar" aria-label="Mandos de la maqueta">
+  <div class="grupo" id="g-pantalla"><span class="rot">Pantalla</span>
+    <button data-p="historial" aria-pressed="true">Historial</button>
+    <button data-p="cambios">Cambios</button>
+    <button data-p="ramas">Ramas y etiquetas</button>
+    <button data-p="conflictos">Conflictos</button>
+    <button data-p="guardados">Guardados</button>
+    <button data-p="panorama">Panorama</button>
+    <button data-p="sincronizar">Sincronizar</button>
+    <button data-p="clonar">Clonar</button>
+  </div>
+  <div class="grupo" id="g-tema"><span class="rot">Tema</span>
+    <button data-t="light" aria-pressed="true">Lliphi Claro</button>
+    <button data-t="dark">Lliphi Oscuro</button>
+  </div>
+  <div class="grupo" id="g-ancho"><span class="rot">Ancho</span>
+    <button data-a="escritorio" aria-pressed="true">Escritorio</button>
+    <button data-a="celular">Celular (390 px)</button>
+  </div>
+</div>
+<p class="nota-maqueta">Maqueta de composición: los repositorios, las ramas y los commits recientes son del espacio de trabajo; las diferencias y las cifras son de ejemplo. Todo responde al clic: repos, commits, archivos, líneas, pestañas, menús y la paleta (Ctrl+K). En la aplicación, el color, las fuentes y los iconos salen del tema de KDE.</p>
+
+<div class="ventana" id="ventana">
+  <div class="titulo"><i></i><i></i><i></i><span class="t" id="t-ventana">qillqa · main · Git Studio</span></div>
+  <nav class="menu" id="menu" aria-label="Menú"></nav>
+  <div class="barra">
+    <button class="b" data-accion="Actualizar"><svg><use href="#i-act"/></svg><span class="solo-esc">Actualizar</span></button>
+    <button class="b" data-accion="Traer"><svg><use href="#i-traer"/></svg><span class="solo-esc">Traer</span></button>
+    <button class="b" data-ir="obtener"><svg><use href="#i-bajar"/></svg><span class="solo-esc">Obtener</span> <span class="cnt" id="c-atras">↓0</span></button>
+    <button class="b" data-ir="enviar"><svg><use href="#i-subir"/></svg><span class="solo-esc">Enviar</span> <span class="cnt" id="c-adelante">↑12</span></button>
+    <button class="b" data-ir="sincronizar"><svg><use href="#i-sync"/></svg><span class="solo-esc">Sincronizar</span></button>
+    <span class="sep solo-esc"></span>
+    <span class="esp"></span>
+    <button class="paleta-b" id="abrir-paleta">Ir a un repositorio u orden… <span class="solo-esc">Ctrl+K</span></button>
+  </div>
+
+  <div class="cuerpo">
+    <aside class="repos" aria-label="Repositorios">
+      <div class="buscar">Buscar repositorio  Ctrl+F</div>
+      <div class="filtros" id="filtros"></div>
+      <div class="panorama-l" id="ir-panorama"><span>Panorama de todos</span><span class="suave">Ctrl+0</span></div>
+      <div class="lista-repos" id="lista-repos"></div>
+      <div class="aviso" id="aviso-sin-reg">3 repositorios del directorio base no están en el registro. Buscar repositorios sin registrar… (Ctrl+Alt+N)</div>
+      <div class="pie-repos"><button class="b marco" data-accion="Añadir repositorio">Añadir…</button><button class="b marco" data-ir="clonar">Clonar…</button></div>
+    </aside>
+
+    <section class="principal">
+      <div class="cab-repo" id="cab-repo"></div>
+      <div class="pestanas" id="pestanas"></div>
+      <div class="vista" id="vista"></div>
+      <div class="salida" id="salida">
+        <div class="pestanas" id="pest-salida"><span class="on" data-s="salida">Salida</span><span data-s="registro">Registro</span><span data-s="resultados">Resultados por repositorio</span><span class="esp"></span><span class="suave" style="cursor:default">F4</span></div>
+        <pre id="salida-txt"></pre>
+      </div>
+    </section>
+  </div>
+
+  <div class="estado"><span>58 repositorios · 9 con cambios · 12 por enviar · 2 atrás · 5 wip vencidas</span><span class="esp"></span><span class="tarea" id="tarea">Sin tareas en curso · último análisis hace 4 min (sin red)</span><span id="estado-repo">qillqa · main</span></div>
+  <div class="abajo-cel" aria-label="Navegación"><span data-c="repos">Repos</span><span data-c="historial" class="on">Historial</span><span data-c="cambios">Cambios</span><span data-c="ramas">Ramas</span><span data-c="panorama">Todos</span></div>
+
+  <div class="capa" id="capa" hidden></div>
+</div>
+
+<section class="notas" aria-label="Notas de método">
+  <h2>Notas de método</h2>
+  <ul>
+    <li><b>Un cliente de Git, no un explorador.</b> Como Fork: el historial con su grafo y la diferencia lado a lado son lo principal; la tabla de todos (Panorama, Ctrl+0) queda para los lotes.</li>
+    <li><b>Los repositorios cuentan su estado sin abrirlos.</b> Cada fila dice su rama, el punto si hay cambios sin confirmar y lo que va adelante y atrás; una rama <span class="mono">wip/…</span> de más de 7 días sale en negativo (N 11.9) y tiene su filtro.</li>
+    <li><b>Lo que publica se previsualiza; lo que no se deshace se confirma.</b> Obtener, enviar y sincronizar abren el plan por repositorio con su motivo antes de ejecutar; borrar una rama o abortar una fusión dicen sus consecuencias; descartar un archivo nuevo lo manda a la papelera.</li>
+    <li><b>Preparar al grano que haga falta.</b> Por archivo, por trozo o por líneas sueltas (clic en una línea cambiada, Ctrl suma, Mayús un rango); el resumen del commit avisa pasados los 50 caracteres.</li>
+    <li><b>El conflicto se resuelve aquí.</b> La versión nuestra y la suya lado a lado y el resultado editable debajo; «Marcar resuelto» no se habilita mientras queden marcas.</li>
+    <li><b>Cada orden existe una vez</b> (<span class="mono">Acciones</span> de <span class="mono">aplicacion.py</span>) y aparece en el menú, la barra, el menú contextual y la paleta con el mismo atajo. Sin nombre ni logotipo dentro de la ventana: el acento naranja de esta maqueta es el del icono del lanzador.</li>
+    <li><b>Celular.</b> Sin menú ni salida: la barra de abajo cambia entre repos, historial, cambios, ramas y todos; la diferencia pasa a una sola columna y los diálogos suben desde abajo. Se abre una pantalla directa con <span class="mono">#historial</span>, <span class="mono">#cambios</span>, <span class="mono">#conflictos</span>…</li>
+  </ul>
+</section>
+
 <script>
-const A={"git": "#ea580c"};
-const el=id=>document.getElementById(id);
-const tb=(c,t,extra)=>`<div class="tit"><i class="ti ${t[0]}" style="color:${c};font-size:15px" aria-hidden="true"></i><span style="font-weight:500">${t[1]}</span>${extra||""}</div>`;
-const vista=c=>{const cm=[["Fusiona lectura generativa","Edison","09:50",0,1],["Lectura generativa: ficha de obra","Claude","03:10",1,0],["Pasadas y mapa conceptual","Claude","02:40",1,0],["Los studios por la API","Edison","ayer",0,0],["Avisos de documentos","Edison","ayer",0,0]];let g="";cm.forEach((x,i)=>{const y=12+i*24,xx=12+x[3]*14;if(i<cm.length-1)g+=`<line x1="12" y1="${y}" x2="12" y2="${y+24}" stroke="${c}" stroke-width="2"/>`;if(x[3]&&i<3)g+=`<line x1="26" y1="${y}" x2="26" y2="${y+24}" stroke="#7c3aed" stroke-width="2"/>`;g+=`<circle cx="${xx}" cy="${y}" r="4.5" fill="${x[3]?"#7c3aed":c}"/>`});g+=`<path d="M12 12 C12 24 26 24 26 36" fill="none" stroke="#7c3aed" stroke-width="2"/><path d="M26 60 C26 72 12 72 12 84" fill="none" stroke="#7c3aed" stroke-width="2"/>`;
-return `<div class="win">${tb(c,["ti-git-branch","Git"],`<span class="mut">yachay · main</span><span style="flex:1"></span><button class="btn">Traer</button><button class="btn">Enviar ↑2</button>`)}
-<div style="display:grid;grid-template-columns:150px minmax(0,1fr) 200px;height:260px">
-<div class="pane">${[["qillqa","↑12","3"],["yachay","↑2",""],["biblioteca-studio","↑33",""],["escritura","↑20","5"],["prompts","↑80",""],["wip/tablero","9 d",""]].map((r,i)=>`<div class="row" style="padding:3px 4px;border-radius:4px;${i===1?`background:${c}1f`:""}"><span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${r[0]}</span>${r[2]?`<span class="dt" style="background:${c}"></span>`:""}<span class="mut" style="${r[1].includes("d")?"color:var(--text-danger)":""}">${r[1]}</span></div>`).join("")}</div>
-<div class="pane" style="display:flex;gap:6px"><svg width="34" height="${cm.length*24}" role="img"><title>Grafo de ramas</title>${g}</svg><div style="flex:1">${cm.map((x,i)=>`<div style="height:24px;display:flex;align-items:center;gap:6px;${i===1?`background:${c}14;border-radius:4px`:""}"><span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${x[0]}</span><span class="mut">${x[2]}</span></div>`).join("")}</div></div>
-<div style="padding:8px"><div class="mono" style="font-weight:500;margin-bottom:4px">yachay/lectura_obra.py</div><div class="mono"><div style="background:var(--bg-success);color:var(--text-success);padding:0 4px">+ def matriz(obras, tema):</div><div style="background:var(--bg-success);color:var(--text-success);padding:0 4px">+     """Obra × tema…"""</div><div style="padding:0 4px">  def ficha(cid):</div><div style="background:var(--bg-danger);color:var(--text-danger);padding:0 4px">−     return None</div><div style="background:var(--bg-success);color:var(--text-success);padding:0 4px">+     return cinco_preguntas(cid)</div></div></div></div></div>`};
-el("vista").innerHTML=vista("#ea580c");
+(function(){
+'use strict';
+var $=function(s,r){return (r||document).querySelector(s)}, $$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))};
+var V=$('#ventana'), raiz=document.documentElement;
+function esc(t){return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+
+/* ---------- datos ---------- */
+var GRUPOS=[
+ ['Plataforma Qillqa',[['qillqa','main',2,12,0,'wip/2026-10-28-token-carga · 22 d'],['qillqasqa','main',0,3,0],['yachay','main',0,2,0],['punku','main',0,0,0],['rimay','wip/2026-11-15-hilos',4,1,0],['awana','main',0,0,0]]],
+ ['Escritura',[['escritura','wip/2026-11-17-informe-agua',1,0,0,'',true],['latex-studio','main',0,0,0]]],
+ ['Docencia',[['docencia','main',1,0,2],['docencia/contenido','main',0,0,0],['11 Book','main',0,0,0,'wip/2026-11-02-trigonometria · 17 d']]],
+ ['Web',[['web','main',8,1,0],['quarto-studio','main',0,0,0]]],
+ ['Blogs (pubs)',[['web/_pubs/aequilibria','main',0,0,0],['web/_pubs/methodica','main',0,0,0],['web/_pubs/res-publica','main',0,0,0]],true,12],
+ ['Gobierno e IA',[['core','main',0,0,0],['meta','main',3,0,0],['prompts','main',0,80,0,'wip/2026-11-05-skills · 14 d']]],
+ ['Herramientas',[['git-studio','main',1,0,0],['filesystem-studio','main',1,0,0],['raphi','main',0,0,0],['scripts-linux','main',0,0,0,'',false,true]]],
+ ['Datos e investigación',[['datafw','main',0,4,0],['simuladores','wip/2026-11-08-ols-visual',0,0,0,'wip/2026-11-08-ols-visual · 11 d']]]
+];
+var FILTROS=[['Todos',58],['Con cambios',9],['Por enviar',12],['Atrás',2],['Wip vencidas',5,'mal'],['Desactivados',1]];
+var C=[
+ {h:'a3c91d2',l:0,p:[2,1],m:'Fusiona wip/2026-11-18-normas-en-calibre hasta 8ee0ac1',a:'Edison Achalma',f:'hoy 09:12',refs:[['head','main'],['rem','origin/main']],fs:[['M','CHANGELOG.md',5,0],['M','backend/app/servicios/biblioteca.py',116,1],['A','backend/tests/test_biblioteca.py',75,0]]},
+ {h:'8ee0ac1',l:1,p:[3],m:'biblioteca.v1 busca la norma que llega como anexo a la Mesa de Partes',a:'Edison Achalma · Claude',f:'ayer 18:40',refs:[['rama','wip/2026-11-18-normas-en-calibre',1]],fs:[['M','backend/app/servicios/biblioteca.py',116,1],['A','backend/tests/test_biblioteca.py',75,0],['M','CHANGELOG.md',5,0]]},
+ {h:'8f9907f',l:0,p:[3],m:'El prompt que se copia trae su aviso de datos sensibles (C12.3)',a:'Edison Achalma',f:'ayer 18:05',fs:[['M','frontend/src/componentes/CopiarPrompt.tsx',22,4],['M','docs/decisiones.md',9,0]]},
+ {h:'a1feee1',l:0,p:[5,4],m:'Fusiona wip/2026-11-18-icono: el ícono de Qillqa, con los colores de Qillqa',a:'Edison Achalma',f:'ayer 16:52',fs:[['M','frontend/public/icono.svg',18,18],['M','CHANGELOG.md',2,0]]},
+ {h:'de9ad84',l:1,p:[5],m:'El ícono de Qillqa, con los colores de Qillqa',a:'Edison Achalma · Claude',f:'ayer 16:30',refs:[['rama','wip/2026-11-18-icono',1]],fs:[['M','frontend/public/icono.svg',18,18],['A','frontend/public/icono-192.png',0,0]]},
+ {h:'7594f33',l:0,p:[6,8],m:'Fusiona wip/2026-11-18-agendas: los pedidos ciudadanos frente a lo que dicen las autoridades',a:'Edison Achalma',f:'ayer 15:58',fs:[['M','backend/app/api/agendas.py',64,12],['M','frontend/src/paginas/Agendas.tsx',131,40]]},
+ {h:'3b07e5a',l:0,p:[9],m:'Directorio: el ubigeo se elige de la lista oficial del INEI',a:'Edison Achalma · Claude',f:'17 nov',fs:[['M','backend/app/servicios/ubigeo.py',38,6],['M','frontend/src/paginas/Directorio.tsx',27,19]]},
+ {h:'c41d8a0',l:2,p:[10],m:'Centro del bot: los avisos de Telegram por persona',a:'Edison Achalma · Claude',f:'16 nov',refs:[['rama','wip/2026-11-14-centro-bot',2]],fs:[['M','backend/app/servicios/telegram.py',51,9]]},
+ {h:'845eba6',l:1,p:[9],m:'Agendas: los pedidos ciudadanos por distrito',a:'Edison Achalma · Claude',f:'16 nov',fs:[['A','frontend/src/paginas/Agendas.tsx',131,0]]},
+ {h:'1e9f4c7',l:0,p:[10],m:'Mesa de Partes: el cargo en PDF lleva la hora del servidor',a:'Edison Achalma',f:'15 nov',fs:[['M','backend/app/servicios/cargo.py',7,3]]},
+ {h:'9d2a6b1',l:0,p:[12],m:'Bandeja: las columnas fijas no viajan al ajuste',a:'Edison Achalma · Claude',f:'14 nov',refs:[['tag','antes-avisos-2026-11-14']],fs:[['M','frontend/src/paginas/Bandeja.tsx',12,5]]},
+ {h:'52c7e18',l:3,p:[13],m:'Destinatario: se elige del Directorio',a:'Edison Achalma · Claude',f:'31 oct',refs:[['vencida','wip/2026-10-31-destinatario-directorio · 19 d']],fs:[['M','frontend/src/componentes/CampoDestinatario.tsx',44,10]]},
+ {h:'e07b3f5',l:0,p:[13],m:'Avisos: al chat solo con --chat',a:'Edison Achalma',f:'26 oct',fs:[['M','scripts/aviso.sh',11,2]]},
+ {h:'0b8c2d9',l:0,p:[],m:'Corte: Qillqa en producción (antes sgdp)',a:'Edison Achalma',f:'22 oct',refs:[['tag','corte-2026-10-22']],fs:[['M','README.md',40,22],['M','suite.yml',4,4]]}
+];
+var DIF={
+ 'backend/app/servicios/biblioteca.py':[['@@ -41,9 +41,31 @@ def buscar_norma(texto, *, fuentes=None):'],
+  [' ',41,41,'def buscar_norma(texto, *, fuentes=None):'],[' ',42,42,'    """La norma citada, en Calibre o en Yachay."""'],
+  ['-',43,0,'    claves = _claves(texto)'],['+',0,43,'    claves = _claves(texto) | _claves_de_anexos(texto)'],
+  [' ',44,44,'    for clave in claves:'],[' ',45,45,'        if (libro := calibre.por_clave(clave)):'],[' ',46,46,'            return libro'],
+  ['+',0,47,'    # La norma que llega como anexo a la Mesa de Partes'],['+',0,48,'    for anexo in mesa_de_partes.anexos(texto):'],
+  ['+',0,49,'        if anexo.tipo == "norma":'],['+',0,50,'            return calibre.ingerir(anexo, origen="punku")'],
+  [' ',47,51,'    return None'],['@@ -112,4 +134,12 @@'],['+',0,134,'def _claves_de_anexos(texto):'],['+',0,135,'    """Las claves de las normas adjuntas (DS, RM, Ley)."""'],
+  ['+',0,136,'    return {n.clave for n in normas.en(texto) if n.adjunta}']],
+ 'backend/tests/test_biblioteca.py':[['@@ -0,0 +1,75 @@'],['+',0,1,'from app.servicios import biblioteca'],['+',0,2,''],['+',0,3,'def test_norma_adjunta_a_la_mesa_de_partes(mesa):'],['+',0,4,'    mesa.recibir("Oficio", anexos=["DS 004-2026-MINAM.pdf"])'],['+',0,5,'    libro = biblioteca.buscar_norma("según el DS 004-2026-MINAM")'],['+',0,6,'    assert libro.origen == "punku"']],
+ 'frontend/src/paginas/Bandeja.tsx':[['@@ -212,7 +212,11 @@ function cuerpoColumnas(cols) {'],[' ',212,212,'function cuerpoColumnas(cols) {'],['-',213,0,'  return cols.map(c => c.clave);'],['+',0,213,'  // las columnas fijas (sel) no viajan al ajuste'],['+',0,214,'  return cols'],['+',0,215,'    .filter(c => !c.fija)'],['+',0,216,'    .map(c => c.clave);'],[' ',214,217,'}'],[' ',215,218,''],[' ',216,219,'export function Bandeja() {']],
+ 'scripts/aviso.sh':[['@@ -18,6 +18,10 @@'],[' ',18,18,'mensaje="$1"; shift'],['+',0,19,'accion=""'],['+',0,20,'while [ $# -gt 0 ]; do case "$1" in'],['+',0,21,'  --accion) accion="$2"; shift 2 ;;'],['+',0,22,'  *) shift ;; esac; done'],[' ',19,23,'curl -s -X POST "$API/avisos" \\'],[' ',20,24,'  --json "{\\"texto\\": \\"$mensaje\\"}"']],
+ 'CHANGELOG.md':[['@@ -3,6 +3,11 @@'],[' ',3,3,'## [Unreleased]'],[' ',4,4,''],['+',0,5,'### Añadido'],['+',0,6,''],['+',0,7,'- La biblioteca busca la norma que llega como anexo a la'],['+',0,8,'  Mesa de Partes y la ingiere en Calibre.'],['+',0,9,''],[' ',5,10,'### Cambiado']]
+};
+var CAMBIOS={
+ np:[['M','frontend/src/paginas/Directorio.tsx',14,3],['M','docs/decisiones.md',6,1],['A','frontend/src/componentes/ListaUbigeo.tsx',38,0]],
+ pr:[['M','backend/app/api/directorio.py',9,2]]
+};
+var DIF_DIR=[['@@ -88,12 +88,21 @@ export function Directorio() {'],
+ [' ',88,88,'  return ('],[' ',89,89,'    <Marco titulo="Directorio">'],
+ ['-',90,0,'      <Stack direction="row" flexWrap="wrap" gap={1}>'],['-',91,0,'        {lugares.map(l => <Chip key={l.id} label={l.nombre} />)}'],['-',92,0,'      </Stack>'],
+ ['+',0,90,'      <ListaCatalogo'],['+',0,91,'        elementos={lugares}'],['+',0,92,'        orden="alfabetico"'],['+',0,93,'        detalle={l => `${l.provincia} · ${l.ubigeo}`}'],['+',0,94,'      />'],
+ [' ',93,95,'      <TablaPersonas filtro={filtro} />'],[' ',94,96,'    </Marco>'],[' ',95,97,'  );'],
+ ['@@ -140,3 +149,8 @@'],[' ',140,149,'function claveLugar(l) {'],['-',141,0,'  return l.nombre;'],['+',0,150,'  return l.ubigeo;  // INEI, seis dígitos'],[' ',142,151,'}']];
+var RAMAS=[
+ ['main','origin/main','↑12','hoy 09:12','',0,1],['wip/2026-11-18-normas-en-calibre','—','fusionada','ayer','1 d',0],['wip/2026-11-18-icono','—','fusionada','ayer','1 d',0],
+ ['wip/2026-11-14-centro-bot','—','↑3','16 nov','5 d',0],['wip/2026-11-14-contactos','—','↑1','14 nov','5 d',0],['wip/2026-11-14-avisos-telegram','—','fusionada','14 nov','5 d',0],
+ ['wip/2026-10-31-destinatario-directorio','—','↑4','31 oct','19 d',1],['wip/2026-10-29-documentos-en-fichas','—','↑2','29 oct','21 d',1],['wip/2026-10-28-token-carga','—','↑1','28 oct','22 d',1],['wip/2026-10-27-directorio-lugar-ubigeo','—','fusionada','28 oct','22 d',1]
+];
+var PANO=[
+ ['qillqa','Plataforma Qillqa','main',2,12,0,'hoy 09:12',[5,8,9,7,11,6,9]],['qillqasqa','Plataforma Qillqa','main',0,3,0,'ayer',[2,4,3,5,1,3,2]],
+ ['yachay','Plataforma Qillqa','main',0,2,0,'ayer',[3,1,4,2,5,3,1]],['rimay','Plataforma Qillqa','wip/2026-11-15-hilos',4,1,0,'hace 4 d',[0,2,3,1,0,0,0]],
+ ['escritura','Escritura','wip/2026-11-17-informe-agua',1,0,0,'hace 2 d',[1,0,2,4,3,0,0]],['docencia','Docencia','main',1,0,2,'hace 6 d',[0,0,1,0,2,0,0]],
+ ['11 Book','Docencia','main',0,0,0,'hace 17 d',[0,0,0,0,0,0,0]],['web','Web','main',8,1,0,'hace 3 h',[4,6,2,7,5,3,6]],
+ ['quarto-studio','Web','main',0,0,0,'hace 9 d',[0,1,0,0,0,0,0]],['core','Gobierno e IA','main',0,0,0,'hace 2 d',[1,2,0,1,1,0,0]],
+ ['meta','Gobierno e IA','main',3,0,0,'hoy',[2,3,5,4,6,2,3]],['prompts','Gobierno e IA','main',0,80,0,'hace 1 d',[6,4,8,2,1,3,2]],
+ ['git-studio','Herramientas','main',1,0,0,'hace 1 d',[1,0,3,2,0,1,0]],['filesystem-studio','Herramientas','main',1,0,0,'hace 1 d',[1,1,2,0,0,1,0]],
+ ['raphi','Herramientas','main',0,0,0,'hace 5 d',[0,2,1,0,0,0,0]],['datafw','Datos e investigación','main',0,4,0,'hace 3 d',[2,1,0,3,0,0,1]],
+ ['simuladores','Datos e investigación','wip/2026-11-08-ols-visual',0,0,0,'hace 11 d',[0,0,0,0,0,0,0]]
+];
+var MENUS=[
+ ['Archivo',[['Añadir repositorio…','Ctrl+N'],['Buscar repositorios sin registrar…','Ctrl+Alt+N'],['Clonar desde GitHub…','Ctrl+Mayús+N','clonar'],'|',['Mostrar en Dolphin',''],['Abrir terminal aquí','Mayús+F4'],'|',['Salir','Ctrl+Q']]],
+ ['Editar',[['Buscar repositorio','Ctrl+F'],'|',['Seleccionar todo (panorama)','Ctrl+A','panorama'],['Invertir selección (panorama)','Ctrl+Mayús+A','panorama']]],
+ ['Ver',[['Historial','Ctrl+1','historial'],['Cambios','Ctrl+2','cambios'],['Ramas y etiquetas','Ctrl+3','ramas'],['Conflictos','Ctrl+4','conflictos'],['Guardados (stash)','Ctrl+5','guardados'],'|',['Panorama de todos','Ctrl+0','panorama'],['Informes',''],'|',['✓ Panel de repositorios','F9'],['✓ Salida de git','F4','salida'],['Columnas del panorama ›',''],'|',['Pantalla completa','F11']]],
+ ['Repositorio',[['Actualizar','F5'],['Traer (fetch)','Ctrl+Mayús+F'],['Obtener cambios (pull)…','Ctrl+Mayús+L','obtener'],['Enviar cambios (push)…','Ctrl+Mayús+P','enviar'],['Sincronizar…','Ctrl+Mayús+S','sincronizar'],'|',['Confirmar (commit)','Ctrl+Intro','cambios'],['Preparar todo',''],['Quitar todo del índice',''],['Guardar los cambios (stash)…','','guardados'],'|',['Autoría del archivo (blame)…','Ctrl+Alt+B'],['Guardar el resultado del conflicto','Ctrl+S','conflictos'],'|',['Administrar remotos…',''],'|',['Configurar en el registro…',''],['Poner en un grupo…',''],['Activar o desactivar',''],['Quitar del registro…','']]],
+ ['Rama',[['Cambiar de rama…','','ramas'],['Nueva rama…','Ctrl+Mayús+B'],['Nueva etiqueta…',''],'|',['Abortar la fusión o el cherry-pick…','','abortar']]],
+ ['Herramientas',[['Paleta de órdenes','Ctrl+Alt+I','paleta'],'|',['Informe de sincronización…',''],['Estadísticas de actividad',''],'|',['Ejecutar sync.sh (terminal)…','','sincronizar'],['Cambiar el directorio base…','']]],
+ ['Ajustes',[['Configurar Git Studio…','Ctrl+Mayús+,']]],
+ ['Ayuda',[['Manual de Git Studio','F1'],['Acerca de Git Studio','']]]
+];
+var SALIDA={
+ salida:'$ git -C ~/Documents/qillqa fetch --all --prune\nFetching origin\n   50a5fd0..a3c91d2  main       -> origin/main\n - [deleted]         (none)     -> origin/wip/2026-11-18-icono\n$ git -C ~/Documents/qillqa log --graph --format=… -n 400\n(400 commits, 31 ms)',
+ registro:'09:16  lectura      Actualizar: 58 repositorios en 1,8 s (sin red)\n09:15  preparación  Traer qillqa: 1 rama nueva, 1 borrada en el remoto\n09:12  escritura    Confirmar qillqa: a3c91d2 (3 archivos)\n08:58  publicación  Enviar prompts: rechazado (no es fast-forward); ver Resultados',
+ resultados:'prompts       enviar      falló   el remoto tiene commits que no están aquí; obtenga antes (pull)\nescritura     sincronizar ok      pull · commit · push ↑1\nweb           obtener     ok      ↓3 sin conflictos'
+};
+
+/* ---------- estado ---------- */
+var E={p:'historial',repo:'qillqa',commit:1,cmp:-1,arch:0,carch:['np',0],sel:{},ramaSel:6,stash:0,orden:[0,0],elegidos:{qillqa:1,web:1,prompts:1},plegados:{'Blogs (pubs)':1},filtro:0,salida:'salida',lote:null};
+
+/* ---------- chrome ---------- */
+function menus(){
+  var m=$('#menu');m.innerHTML=MENUS.map(function(x,i){return '<button data-m="'+i+'">'+x[0]+'</button>'}).join('');
+  $$('button',m).forEach(function(b){b.onclick=function(ev){ev.stopPropagation();abrirMenu(+b.dataset.m,b)}});
+}
+function abrirMenu(i,b){
+  cerrarMenu();b.classList.add('on');
+  var d=document.createElement('div');d.className='desp';d.id='desp';
+  d.style.left=(b.offsetLeft)+'px';d.style.top=(b.offsetTop+b.offsetHeight+2)+'px';
+  d.innerHTML=MENUS[i][1].map(function(it){
+    if(it==='|')return '<hr>';
+    var off=(it[2]==='abortar'&&E.p!=='conflictos');
+    return '<span class="'+(off?'off':'')+'" data-ir="'+(it[2]||'')+'" data-t="'+esc(it[0])+'">'+esc(it[0])+'<kbd>'+it[1]+'</kbd></span>'}).join('');
+  $('#menu').appendChild(d);
+  $$('span',d).forEach(function(s){s.onclick=function(ev){ev.stopPropagation();if(s.classList.contains('off'))return;cerrarMenu();orden(s.dataset.ir,s.dataset.t)}});
+}
+function cerrarMenu(){var d=$('#desp');if(d)d.remove();$$('#menu button').forEach(function(b){b.classList.remove('on')})}
+document.addEventListener('click',cerrarMenu);
+function orden(ir,texto){
+  if(ir==='paleta')return paleta();
+  if(ir==='salida'){$('#salida').hidden=!$('#salida').hidden;return}
+  if(ir==='abortar')return confirmar('Abortar la fusión','Se deshace la fusión en curso: el árbol y el índice vuelven a como estaban antes de fusionar y lo resuelto hasta ahora se pierde (git merge --abort).','Abortar la fusión');
+  if(ir==='obtener'||ir==='enviar'){E.lote=ir;return pantalla('sincronizar')}
+  if(ir){E.lote=null;return pantalla(ir)}
+  tarea('«'+texto.replace('✓ ','')+'»: en la maqueta no hace nada; en la app corre en segundo plano con su progreso.');
+}
+function tarea(t,ok){var e=$('#tarea');e.textContent=t;e.classList.toggle('ok',!!ok)}
+
+function listaRepos(){
+  $('#filtros').innerHTML=FILTROS.map(function(f,i){return '<span class="'+(i===E.filtro?'on ':'')+(f[2]||'')+'" data-f="'+i+'">'+f[0]+' '+f[1]+'</span>'}).join('');
+  $$('#filtros span').forEach(function(s){s.onclick=function(){E.filtro=+s.dataset.f;listaRepos()}});
+  var h='';
+  GRUPOS.forEach(function(g){
+    var reps=g[1].filter(function(r){
+      if(E.filtro===1)return r[2]>0; if(E.filtro===2)return r[3]>0; if(E.filtro===3)return r[4]>0; if(E.filtro===4)return !!r[5]; if(E.filtro===5)return !!r[7]; return true});
+    if(!reps.length)return;
+    var pl=E.plegados[g[0]]&&E.filtro===0;
+    h+='<div class="grp'+(pl?' plegado':'')+'" data-g="'+esc(g[0])+'"><b>'+g[0]+'</b><span>'+(g[3]||g[1].length)+'</span></div>';
+    if(pl)return;
+    reps.forEach(function(r){
+      var ad=(r[3]?'<b>↑'+r[3]+'</b> ':'')+(r[4]?'↓'+r[4]:'');
+      var sub=r[5]?'<div class="sub mal">'+r[5]+'</div>':(r[1]!=='main'?'<div class="sub">'+r[1]+'</div>':'');
+      h+='<div class="repo'+(r[0]===(E.p==='conflictos'?'escritura':E.repo)&&!/panorama|sincronizar|clonar/.test(E.p)?' on':'')+(r[7]?' off':'')+'" data-r="'+esc(r[0])+'" data-rama="'+esc(r[1])+'" tabindex="0"><span class="nom">'+(r[2]?'<i title="cambios sin confirmar"></i>':'')+esc(r[0].replace('web/_pubs/',''))+'</span><span class="ad">'+ad+(r[2]?' · '+r[2]:'')+'</span>'+sub+'</div>';
+    });
+  });
+  $('#lista-repos').innerHTML=h;
+  $$('#lista-repos .grp').forEach(function(g){g.onclick=function(){var n=g.dataset.g;E.plegados[n]=!E.plegados[n];listaRepos()}});
+  $$('#lista-repos .repo').forEach(function(r){r.onclick=function(){E.repo=r.dataset.r;V.classList.remove('ver-repos');if(E.p==='panorama'||E.p==='clonar'||E.p==='sincronizar')E.p='historial';pantalla(E.p,r.dataset.rama)}});
+  $('#ir-panorama').classList.toggle('on',E.p==='panorama');
+}
+
+function cabecera(rama){
+  var conf=E.p==='conflictos',pano=/panorama|sincronizar|clonar/.test(E.p);
+  var r=conf?'escritura':E.repo; rama=conf?'main':(rama||'main');
+  if(pano){$('#t-ventana').textContent='Panorama de todos · Git Studio';$('#estado-repo').textContent='58 repositorios';$('#cab-repo').innerHTML='<h2>Panorama de todos</h2><span class="suave">58 repositorios de repos-config.yml · 54 activos · los lotes se previsualizan antes de ejecutarse</span>';$('#c-adelante').textContent='↑99';return}
+  $('#t-ventana').textContent=r+' · '+rama+' · Git Studio';
+  $('#estado-repo').textContent=r+' · '+rama;
+  $('#cab-repo').innerHTML='<h2>'+esc(r)+'</h2><span class="ruta solo-esc">~/Documents/'+esc(r)+'</span>'+
+   '<button class="rama-b" id="rama-b">'+esc(rama)+' ▾</button><span class="suave solo-esc">sigue origin/'+esc(rama)+'</span>'+
+   (conf?'<span class="fusion">fusión en curso</span>':'')+'<span class="esp"></span>'+
+   '<button class="b solo-esc" data-accion="Mostrar en Dolphin"><svg><use href="#i-carpeta"/></svg>Dolphin</button><button class="b solo-esc" data-accion="Abrir terminal aquí"><svg><use href="#i-term"/></svg>Terminal</button>';
+  $('#rama-b').onclick=function(){pantalla('ramas')};
+  enlazar($('#cab-repo'));
+  var pe=[['historial','Historial'],['cambios','Cambios','<small>4</small>'],['ramas','Ramas y etiquetas'],['conflictos','Conflictos',conf?'<small>2</small>':''],['guardados','Guardados','<small>2</small>']];
+  $('#pestanas').innerHTML=pe.map(function(x){return '<span data-q="'+x[0]+'" class="'+(E.p===x[0]?'on':'')+(x[0]==='conflictos'?' mal':'')+'">'+x[1]+(x[2]||'')+'</span>'}).join('');
+  $$('#pestanas span').forEach(function(s){s.onclick=function(){pantalla(s.dataset.q)}});
+  $('#c-adelante').textContent='↑'+(conf?1:12);
+}
+
+/* ---------- diferencia ---------- */
+function dif(lineas,titulo,tocable){
+  var h='<div class="cabd"><span>'+esc(titulo)+'</span><span>lado a lado · '+(tocable?'clic en una línea para elegirla':'Ctrl+clic en otro commit compara')+'</span></div>';
+  lineas.forEach(function(l,i){
+    if(l.length===1){h+='<div class="lin trozo">'+esc(l[0])+(tocable?'  ·  Preparar este trozo':'')+'</div>';return}
+    var t=l[0],iz='<div class="'+(t==='+'?'va':t==='-'?'me':'')+'"><span>'+(l[1]||'')+'</span><span>'+(t==='+'?'':esc(l[3]))+'</span></div>',
+        de='<div class="'+(t==='-'?'va':t==='+'?'ma':'')+'"><span>'+(l[2]||'')+'</span><span>'+(t==='-'?'':esc(l[3]))+'</span></div>';
+    h+='<div class="lin'+(tocable&&t!==' '?' tocable':'')+(E.sel[i]?' sel':'')+'" data-i="'+i+'">'+iz+de+'</div>';
+  });
+  return h;
+}
+function difGenerica(f){
+  return [['@@ -12,6 +12,'+(6+f[2]-f[3])+' @@'],[' ',12,12,'# '+f[1]],[' ',13,13,''],['-',14,0,'(diferencia de ejemplo: '+f[3]+' líneas quitadas)'],['+',0,14,'(diferencia de ejemplo: '+f[2]+' líneas añadidas)'],[' ',15,15,'…']];
+}
+function listaArchivos(fs,activo,grupo){
+  return fs.map(function(f,i){var t=f[2]+f[3]||1;return '<div class="arch'+(i===activo?' on':'')+'" data-a="'+i+'"'+(grupo?' data-g="'+grupo+'"':'')+'><span class="e '+f[0]+'">'+f[0]+'</span><span class="p" title="'+esc(f[1])+'">'+esc(f[1])+'</span><span class="n"><span class="ma">+'+f[2]+'</span> <span class="me">−'+f[3]+'</span></span><span class="barrita"><i style="width:'+(f[2]/t*100)+'%"></i><i style="width:'+(f[3]/t*100)+'%"></i></span></div>'}).join('');
+}
+
+/* ---------- pantallas ---------- */
+function vHistorial(){
+  var X=function(l){return 12+l*16}, Y=function(i){return 28*(i+1)+14}, s='';
+  C.forEach(function(c,i){c.p.forEach(function(j,k){
+    var xa=X(c.l),ya=Y(i),xb=X(C[j].l),yb=Y(j),col='var(--l'+(k?C[j].l:c.l)+')';
+    var d=xa===xb?'M'+xa+' '+ya+'V'+yb:(k?'M'+xa+' '+ya+'C'+xa+' '+(ya+18)+' '+xb+' '+(ya+10)+' '+xb+' '+(ya+28)+'V'+yb:'M'+xa+' '+ya+'V'+(yb-28)+'C'+xa+' '+(yb-10)+' '+xb+' '+(yb-18)+' '+xb+' '+yb);
+    s+='<path d="'+d+'" stroke="'+col+'" stroke-width="2" fill="none"/>';
+  })});
+  s+='<path d="M'+X(0)+' 14V'+Y(0)+'" stroke="var(--n5)" stroke-width="1.5" stroke-dasharray="3 3" fill="none"/><circle cx="'+X(0)+'" cy="14" r="4.5" fill="var(--n0)" stroke="var(--n5)" stroke-width="1.5" stroke-dasharray="2 2"/>';
+  C.forEach(function(c,i){s+='<circle cx="'+X(c.l)+'" cy="'+Y(i)+'" r="'+(c.p.length>1?3.5:4.5)+'" fill="'+(c.p.length>1?'var(--n0)':'var(--l'+c.l+')')+'" stroke="var(--l'+c.l+')" stroke-width="2"/>'});
+  var pad=X(3)+14;
+  var filas='<div class="fila wt" data-wt="1" style="padding-left:'+pad+'px"><span class="msg">Cambios sin confirmar · 4 archivos (3 sin preparar, 1 preparado)</span><span class="f">ahora</span></div>';
+  C.forEach(function(c,i){
+    var refs=(c.refs||[]).map(function(r){return '<span class="ref '+r[0]+'"'+(r[0]==='rama'?' style="--c:var(--l'+r[2]+')"':'')+'>'+(r[0]==='head'?'HEAD → ':'')+esc(r[1])+'</span>'}).join('');
+    filas+='<div class="fila'+(i===E.commit?' on':'')+(i===E.cmp?' cmp':'')+'" data-c="'+i+'" style="padding-left:'+pad+'px" tabindex="0">'+refs+'<span class="msg">'+esc(c.m)+'</span><span class="q">'+c.a.split(' · ')[0]+'</span><span class="h">'+c.h+'</span><span class="f">'+c.f+'</span></div>';
+  });
+  var c=C[E.commit],f=c.fs[Math.min(E.arch,c.fs.length-1)];
+  var cmp=E.cmp>=0?'<div class="mensaje" style="--c:var(--info)">Comparando '+C[E.cmp].h+' con '+c.h+' · Esc vuelve al commit solo</div>':'';
+  $('#vista').innerHTML='<div class="hist"><div class="grafo" id="grafo"><svg width="'+pad+'" height="'+(28*(C.length+1))+'" role="img" aria-label="Grafo de ramas">'+s+'</svg>'+filas+'</div>'+
+   '<div class="detalle"><div class="det-cab"><b>'+esc(c.m)+'</b><div class="meta"><span class="mono">'+c.h+'</span><span>'+c.a+'</span><span>'+c.f+'</span><span>padres '+(c.p.map(function(j){return C[j].h}).join(', ')||'ninguno')+'</span></div>'+cmp+
+   '<div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:4px"><button class="b marco" data-accion="Nueva rama aquí">Rama aquí…</button><button class="b marco" data-accion="Nueva etiqueta aquí">Etiqueta…</button><button class="b marco" id="cherry">Cherry-pick a main…</button><button class="b marco" data-accion="Autoría del archivo">Autoría</button></div></div>'+
+   '<div class="tit4">Archivos <span>'+c.fs.length+' · +'+c.fs.reduce(function(a,x){return a+x[2]},0)+' −'+c.fs.reduce(function(a,x){return a+x[3]},0)+'</span></div><div class="archivos">'+listaArchivos(c.fs,E.arch)+'</div>'+
+   '<div class="dif">'+dif(DIF[f[1]]||difGenerica(f),f[1])+'</div></div></div>';
+  $$('#grafo .fila[data-c]').forEach(function(r){r.onclick=function(ev){var i=+r.dataset.c;if(ev.ctrlKey||ev.metaKey){E.cmp=i===E.commit?-1:E.commit;E.commit=i}else{E.commit=i;E.cmp=-1}E.arch=0;vHistorial()}});
+  $('#grafo .fila.wt').onclick=function(){pantalla('cambios')};
+  $$('#vista .arch').forEach(function(a){a.onclick=function(){E.arch=+a.dataset.a;vHistorial()}});
+  $('#cherry').onclick=function(){confirmar('Cherry-pick a main','Se copia '+c.h+' («'+c.m+'») encima de main como un commit nuevo. Si hay conflicto, se abre la pestaña Conflictos y se puede abortar.','Copiar el commit')};
+  enlazar($('#vista'));
+}
+function vCambios(){
+  var g=E.carch[0],i=E.carch[1],f=CAMBIOS[g][i],lin=f[1].indexOf('Directorio')>=0?DIF_DIR:difGenerica(f);
+  var nsel=Object.keys(E.sel).length;
+  $('#vista').innerHTML='<div class="cambios"><div class="col-arch">'+
+   '<h4>Sin preparar · '+CAMBIOS.np.length+' <button id="prep-todo">Preparar todo</button></h4><div class="archivos" style="border:0">'+listaArchivos(CAMBIOS.np,g==='np'?i:-1,'np')+'</div>'+
+   '<h4>Preparados · '+CAMBIOS.pr.length+' <button id="quitar-todo">Quitar todo</button></h4><div class="archivos" style="border:0">'+listaArchivos(CAMBIOS.pr,g==='pr'?i:-1,'pr')+'</div>'+
+   '<div class="suave" style="padding:4px 10px">Intro prepara o quita el archivo · Supr lo descarta (confirmado; uno nuevo va a la papelera)</div>'+
+   '<div class="commit"><div class="lbl"><span>Resumen</span><span id="cuenta">0 / 50</span></div><input class="campo" id="resumen" placeholder="Qué cambia, en una línea">'+
+   '<div class="lbl">Descripción</div><textarea class="campo" placeholder="Por qué (opcional)"></textarea>'+
+   '<label class="chk"><input type="checkbox" id="amend"> Modificar el último commit</label>'+
+   '<button class="b prim" id="confirmar" disabled>Confirmar '+CAMBIOS.pr.length+' archivo · Ctrl+Intro</button></div></div>'+
+   '<div class="dif-col"><div class="barra-lin" '+(nsel?'':'hidden')+'><b>'+nsel+(nsel===1?' línea elegida':' líneas elegidas')+'</b><span class="esp"></span><button class="b marco" data-accion="Preparar las líneas">Preparar las líneas</button><button class="b marco" data-accion="Quitar las líneas">Quitar</button><button class="b peligro" id="desc-lin">Descartar…</button><button class="b" id="limpiar">Ninguna</button></div>'+
+   '<div class="dif" id="dif-c">'+dif(lin,f[1]+(g==='pr'?' (preparado)':''),true)+'</div></div></div>';
+  $$('#vista .arch').forEach(function(a){a.onclick=function(){E.carch=[a.dataset.g,+a.dataset.a];E.sel={};vCambios()}});
+  $$('#dif-c .lin.tocable').forEach(function(l){l.onclick=function(ev){var i=+l.dataset.i;
+    if(ev.shiftKey){var ks=Object.keys(E.sel).map(Number),de=ks.length?Math.min.apply(0,ks):i;for(var k=Math.min(de,i);k<=Math.max(de,i);k++)if(lin[k].length>1&&lin[k][0]!==' ')E.sel[k]=1}
+    else if(ev.ctrlKey||ev.metaKey){if(E.sel[i])delete E.sel[i];else E.sel[i]=1}
+    else{var era=E.sel[i]&&Object.keys(E.sel).length===1;E.sel={};if(!era)E.sel[i]=1}
+    var y=$('#dif-c').scrollTop;vCambios();$('#dif-c').scrollTop=y}});
+  var r=$('#resumen'),btn=$('#confirmar');
+  r.oninput=function(){var n=r.value.length;$('#cuenta').textContent=n+' / 50';$('#cuenta').className=n>72?'mal':n>50?'mal':n?'ok':'';btn.disabled=!n};
+  $('#amend').onchange=function(){btn.textContent=this.checked?'Modificar el commit · Ctrl+Intro':'Confirmar '+CAMBIOS.pr.length+' archivo · Ctrl+Intro';if(this.checked){r.value='Directorio: el ubigeo se elige de la lista oficial del INEI';r.oninput()}};
+  btn.onclick=function(){tarea('Confirmado en qillqa: 5d1e0a7 «'+r.value.slice(0,40)+'» (1 archivo). ↑13 por enviar.',true)};
+  $('#prep-todo').onclick=function(){tarea('Preparar todo: 3 archivos pasan a Preparados (en la maqueta, sin efecto).')};
+  $('#quitar-todo').onclick=function(){tarea('Quitar todo del índice (en la maqueta, sin efecto).')};
+  if($('#limpiar'))$('#limpiar').onclick=function(){E.sel={};vCambios()};
+  if($('#desc-lin'))$('#desc-lin').onclick=function(){confirmar('Descartar líneas','Se descartan '+nsel+' líneas de '+f[1]+' en el árbol de trabajo. No se puede deshacer desde Git Studio.','Descartar')};
+  enlazar($('#vista'));
+}
+function vRamas(){
+  var filas=RAMAS.map(function(r,i){return '<tr class="'+(i===E.ramaSel?'on':'')+'" data-i="'+i+'"><td>'+(r[6]?'● ':'')+'<span class="mono">'+esc(r[0])+'</span></td><td class="oc">'+r[1]+'</td><td class="num">'+r[2]+'</td><td class="oc">'+r[3]+'</td><td class="num'+(r[5]?' mal':'')+'">'+(r[4]||'—')+(r[5]?' · vencida':'')+'</td></tr>'}).join('');
+  var r=RAMAS[E.ramaSel];
+  $('#vista').innerHTML='<div class="ramas"><div class="caja"><div class="tit4">Locales · 10 <span class="suave" style="text-transform:none;letter-spacing:0">una wip pasa a negativo a los 7 días (N 11.9)</span></div><div style="overflow:auto"><table class="tabla"><tr><th>rama</th><th class="oc">sigue</th><th class="num">↑↓</th><th class="oc">último</th><th class="num">edad</th></tr>'+filas+'</table></div>'+
+   '<div class="acc"><button class="b prim" id="r-cambiar">Cambiar a '+esc(r[0].length>26?r[0].slice(0,24)+'…':r[0])+'</button><button class="b marco" data-accion="Nueva rama">Nueva rama…</button><button class="b marco" id="r-fusionar">Fusionar en main…</button><button class="b peligro" id="r-borrar">Borrar…</button></div></div>'+
+   '<div style="display:grid;gap:14px;align-content:start"><div class="caja"><div class="tit4">Remotas · origin</div><div class="lista-s"><span class="mono">origin/main <small>a3c91d2 · hoy</small></span><span class="mono">origin/wip/2026-11-14-centro-bot <small>c41d8a0 · 16 nov</small></span><span class="mono">origin/HEAD → main <small></small></span></div><div class="acc"><button class="b marco" data-accion="Seguir la remota">Seguir la remota…</button><button class="b marco" data-accion="Administrar remotos">Remotos…</button></div></div>'+
+   '<div class="caja"><div class="tit4">Etiquetas · 5</div><div class="lista-s"><span class="mono">antes-avisos-2026-11-14 <small>9d2a6b1</small></span><span class="mono">corte-2026-10-22 <small>0b8c2d9</small></span><span class="mono">sgdp-ultima-version <small>7f30c4e</small></span><span class="mono">sgdp/pre-M10-D2 <small>2b8e91a</small></span><span class="mono">sgdp/pre-M10-D1 <small>d01c6f3</small></span></div><div class="acc"><button class="b marco" data-accion="Nueva etiqueta">Nueva etiqueta…</button><button class="b peligro" id="e-borrar">Borrar…</button></div></div>'+
+   '<div class="mensaje" style="--c:var(--neg)">4 ramas wip vencidas. Fusionar lo que sirva y borrar el resto deja la cola en WIP = 1.</div></div></div>';
+  $$('#vista tr[data-i]').forEach(function(t){t.onclick=function(){E.ramaSel=+t.dataset.i;vRamas()};t.ondblclick=function(){tarea('Cambiado a '+RAMAS[+t.dataset.i][0]+' (en la maqueta, sin efecto).')}});
+  $('#r-cambiar').onclick=function(){tarea('git switch '+r[0]+' (en la maqueta, sin efecto).')};
+  $('#r-fusionar').onclick=function(){confirmar('Fusionar en main','Se fusiona '+r[0]+' ('+r[2]+') en main. Si hay conflictos se abre la pestaña Conflictos y se puede abortar.','Fusionar')};
+  $('#r-borrar').onclick=function(){confirmar('Borrar la rama','Se borra la rama local '+r[0]+(r[2]==='fusionada'?'; ya está fusionada en main, nada se pierde.':'; tiene '+r[2].replace('↑','')+' commits que no están en main y se perderán (git branch -D). No se puede deshacer desde aquí.'),'Borrar la rama')};
+  $('#e-borrar').onclick=function(){confirmar('Borrar la etiqueta','Se borra la etiqueta local antes-avisos-2026-11-14. Las etiquetas antes-* son el punto de vuelta de un cambio estructural.','Borrar la etiqueta')};
+  enlazar($('#vista'));
+}
+var NUESTRA=['\\section{Diagnóstico}','El agua potable llega al 71,4 \\% de los','hogares rurales de Ayacucho (ENAHO 2025).','','\\subsection{Brechas por provincia}'];
+var SUYA=['\\section{Diagnóstico}','El acceso a agua potable alcanza al 72,1 \\%','de los hogares rurales (ENAHO 2025, módulo 100).','','\\subsection{Brechas por provincia}'];
+var RESULTADO='\\section{Diagnóstico}\n<<<<<<< main\nEl agua potable llega al 71,4 \\% de los\nhogares rurales de Ayacucho (ENAHO 2025).\n=======\nEl acceso a agua potable alcanza al 72,1 \\%\nde los hogares rurales (ENAHO 2025, módulo 100).\n>>>>>>> wip/2026-11-17-informe-agua\n\n\\subsection{Brechas por provincia}\nHuanta y La Mar concentran la mitad de la brecha.';
+function vConflictos(){
+  var mk=function(arr,t){return arr.map(function(x,i){return '<div class="lin uno"><div class="'+(i===1||i===2?(t==='n'?'me':'ma'):'')+'"><span>'+(i+1)+'</span><span>'+esc(x)+'</span></div></div>'}).join('')};
+  $('#vista').innerHTML='<div style="display:flex;flex-direction:column;flex:1;min-width:0"><div class="banda"><b>Fusión en curso</b><span>wip/2026-11-17-informe-agua en main · 2 archivos en conflicto, 5 fusionados sin problema</span><span class="esp"></span><button class="b peligro" id="abortar">Abortar la fusión…</button></div>'+
+   '<div class="confl"><div class="col-conf" style="border-right:1px solid var(--n3);background:var(--n1)"><div class="tit4">En conflicto · 2</div><div class="archivos" style="border:0"><div class="arch on"><span class="e U">U</span><span class="p">informes/agua/capitulos/02-diagnostico.tex</span><span class="n">1 trozo</span><span></span></div><div class="arch"><span class="e U">U</span><span class="p">informes/agua/referencias.bib</span><span class="n">2 trozos</span><span></span></div></div><div class="tit4">Resueltos · 0</div></div>'+
+   '<div class="resultado"><div class="lado"><div class="dif" style="border-right:1px solid var(--n3)"><div class="cabd"><span>Nuestra · main</span><button class="b marco" id="usar-n">Usar la nuestra</button></div>'+mk(NUESTRA,'n')+'</div><div class="dif"><div class="cabd"><span>Suya · wip/2026-11-17-informe-agua</span><button class="b marco" id="usar-s">Usar la suya</button></div>'+mk(SUYA,'s')+'</div></div>'+
+   '<div class="barra-lin" style="background:var(--n1)"><b>Resultado</b><span class="suave" id="marcas"></span><span class="esp"></span><button class="b marco" data-accion="Abrir fuera">Abrir fuera</button><button class="b marco" id="guardar-c">Guardar · Ctrl+S</button><button class="b prim" id="resuelto">Marcar resuelto</button></div>'+
+   '<textarea id="res" spellcheck="false" aria-label="Resultado editable">'+esc(RESULTADO)+'</textarea></div></div></div>';
+  var t=$('#res');
+  function revisar(){var m=(t.value.match(/^(<<<<<<<|=======|>>>>>>>)/gm)||[]).length;$('#marcas').textContent=m?m+' marcas por resolver: «Marcar resuelto» espera a que no quede ninguna':'sin marcas: se puede marcar resuelto';$('#marcas').style.color=m?'var(--neg)':'var(--pos)';$('#resuelto').disabled=!!m}
+  t.oninput=revisar;revisar();
+  var base=RESULTADO.split('<<<<<<<')[0],fin=RESULTADO.split(/>>>>>>> .*\n/)[1];
+  $('#usar-n').onclick=function(){t.value=base+NUESTRA.slice(1,3).join('\n')+'\n'+fin;revisar()};
+  $('#usar-s').onclick=function(){t.value=base+SUYA.slice(1,3).join('\n')+'\n'+fin;revisar()};
+  $('#guardar-c').onclick=function(){tarea('Guardado informes/agua/capitulos/02-diagnostico.tex (no se pisó ningún cambio hecho fuera).',true)};
+  $('#resuelto').onclick=function(){tarea('02-diagnostico.tex marcado resuelto (git add). Queda 1 archivo en conflicto.',true)};
+  $('#abortar').onclick=function(){orden('abortar')};
+  enlazar($('#vista'));
+}
+var STASH=[['stash@{0}','Antes de cambiar a wip/2026-11-14-centro-bot','main','hace 5 d',[['M','frontend/src/paginas/Bandeja.tsx',6,2],['M','backend/app/api/bandeja.py',3,1]]],['stash@{1}','Prueba del aviso con --accion recargar','main','hace 12 d',[['M','scripts/aviso.sh',4,0]]]];
+function vGuardados(){
+  var s=STASH[E.stash];
+  $('#vista').innerHTML='<div class="guard"><div style="border-right:1px solid var(--n3);background:var(--n1);display:flex;flex-direction:column">'+STASH.map(function(x,i){return '<div class="stash'+(i===E.stash?' on':'')+'" data-i="'+i+'"><span class="mono">'+x[0]+'</span><b style="font-weight:500">'+esc(x[1])+'</b><span class="suave">en '+x[2]+' · '+x[3]+' · '+x[4].length+' archivos</span></div>'}).join('')+
+   '<div style="padding:10px;display:grid;gap:6px;margin-top:auto;border-top:1px solid var(--n3)"><label class="chk"><input type="checkbox" checked> Con los archivos nuevos (-u)</label><button class="b marco" data-accion="Guardar los cambios (stash)">Guardar los cambios…</button></div></div>'+
+   '<div class="dif-col"><div class="barra-lin" style="background:var(--n1)"><b>'+esc(s[1])+'</b><span class="esp"></span><button class="b marco" data-accion="Aplicar">Aplicar</button><button class="b prim" data-accion="Aplicar y quitar">Aplicar y quitar</button><button class="b peligro" id="borrar-st">Borrar…</button></div>'+
+   '<div class="archivos">'+listaArchivos(s[4],0)+'</div><div class="dif">'+dif(DIF[s[4][0][1]]||difGenerica(s[4][0]),s[4][0][1])+'</div></div></div>';
+  $$('#vista .stash').forEach(function(x){x.onclick=function(){E.stash=+x.dataset.i;vGuardados()}});
+  $('#borrar-st').onclick=function(){confirmar('Borrar el guardado',s[0]+' («'+s[1]+'») se borra con sus '+s[4].length+' archivos. No se puede deshacer.','Borrar')};
+  enlazar($('#vista'));
+}
+function vPanorama(){
+  var cols=['','repositorio','grupo','rama','cambios','↑','↓','último commit','actividad'];
+  var datos=PANO.slice(),k=E.orden[0],asc=E.orden[1];
+  if(k){var idx=[0,0,1,2,3,4,5,6,7][k];datos.sort(function(a,b){var x=a[idx],y=b[idx];var r=typeof x==='number'?y-x:String(x).localeCompare(y);return asc?-r:r})}
+  var n=Object.keys(E.elegidos).length;
+  $('#vista').innerHTML='<div class="pano"><div class="acciones"><b>'+n+' elegidos</b><span class="suave solo-esc">Ctrl+A todos · Ctrl+Mayús+A invierte · clic derecho, el menú de la fila</span><span class="esp"></span><button class="b marco" data-ir="obtener">Obtener ↓</button><button class="b marco" data-ir="enviar">Enviar ↑</button><button class="b prim" data-ir="sincronizar">Sincronizar los elegidos…</button></div>'+
+   '<div class="envol"><table class="tabla"><tr>'+cols.map(function(c,i){return '<th data-k="'+i+'" class="'+(i===k&&i?'ord'+(asc?' asc':''):'')+(i===2||i===7||i===6?' oc':'')+(i>=4&&i<=6?' num':'')+'">'+c+'</th>'}).join('')+'</tr>'+
+   datos.map(function(r){var el=E.elegidos[r[0]];return '<tr class="'+(el?'on':'')+'" data-r="'+esc(r[0])+'"><td><input type="checkbox" '+(el?'checked':'')+' aria-label="Elegir '+esc(r[0])+'" style="accent-color:var(--acento)"></td><td><b style="font-weight:500">'+esc(r[0])+'</b></td><td class="oc">'+r[1]+'</td><td class="mono'+(/wip\/2026-11-0/.test(r[2])?' mal':'')+'">'+esc(r[2])+'</td><td class="num">'+(r[3]||'')+'</td><td class="num" style="color:var(--acento-t)">'+(r[4]||'')+'</td><td class="num oc">'+(r[5]||'')+'</td><td class="oc">'+r[6]+'</td><td><span class="chispa">'+r[7].map(function(v){return '<i style="height:'+(2+v)+'px"></i>'}).join('')+'</span></td></tr>'}).join('')+'</table></div></div>';
+  $$('#vista th').forEach(function(th){th.onclick=function(){var kk=+th.dataset.k;if(!kk)return;E.orden=[kk,E.orden[0]===kk?!E.orden[1]:0];vPanorama()}});
+  $$('#vista tr[data-r]').forEach(function(t){t.onclick=function(){var r=t.dataset.r;if(E.elegidos[r])delete E.elegidos[r];else E.elegidos[r]=1;vPanorama()};t.ondblclick=function(){E.repo=t.dataset.r;pantalla('historial')}});
+  enlazar($('#vista'));
+}
+/* ---------- diálogos ---------- */
+function capa(html,clase){var c=$('#capa');c.innerHTML='<div class="dialogo '+(clase||'')+'" role="dialog" aria-modal="true">'+html+'</div>';c.hidden=false;c.onclick=function(e){if(e.target===c)cerrarCapa()};$$('[data-cerrar]',c).forEach(function(b){b.onclick=cerrarCapa});return c}
+function cerrarCapa(){var c=$('#capa');c.hidden=true;c.innerHTML='';if(E.p==='sincronizar'||E.p==='clonar'){E.p='panorama';marcar();cabecera();listaRepos()}}
+function confirmar(t,txt,boton){
+  var c=capa('<div class="cab"><span>'+esc(t)+'</span><span class="suave">Esc</span></div><div class="cuerpo-d"><div class="mensaje" style="--c:var(--neg)">'+esc(txt)+'</div></div><div class="pie"><button class="b marco" data-cerrar>Cancelar</button><button class="b prim" id="ok-conf">'+esc(boton)+'</button></div>','chico');
+  $('#ok-conf',c).onclick=function(){$('#capa').hidden=true;tarea(boton+': hecho (en la maqueta, sin efecto).',true)};
+}
+var PLAN=[['qillqa','commit · push ↑12','2 cambios: se confirman con el mensaje'],['prompts','pull · push ↑80','el remoto va adelante: pull antes de enviar'],['web','pull ↓0 · commit · push ↑1','8 cambios'],['escritura','—','fusión en curso: se salta','mal'],['meta','commit · push','3 cambios'],['simuladores','—','sin remoto: se salta'],['scripts-linux','—','desactivado en el registro: se salta']];
+function dLote(){
+  var tipo=E.lote||'sincronizar',tit={obtener:'Obtener cambios (pull)',enviar:'Enviar cambios (push)',sincronizar:'Sincronizar repositorios'}[tipo];
+  function filas(sv,sp){return PLAN.map(function(p){var salta=p[1]==='—';var pasos=salta?'—':sv?'verificar':tipo==='obtener'?'pull':tipo==='enviar'?p[1].replace(/.*push/,'push'):sp?p[1].replace(/pull[^·]*· /,''):p[1];
+    return '<div class="pf'+(salta?' salta':'')+'"><input type="checkbox" '+(salta?'disabled':'checked')+' style="accent-color:var(--acento)" aria-label="'+p[0]+'"><b style="font-weight:500">'+p[0]+'</b><span class="mono">'+pasos+'</span><span class="mot '+(p[3]||'')+'">'+p[2]+'</span></div>'}).join('')}
+  var c=capa('<div class="cab"><span>'+tit+'</span><span class="suave">7 repositorios · 4 se ejecutan, 3 se saltan</span></div><div class="cuerpo-d">'+
+   (tipo!=='obtener'?'<div class="mensaje" style="--c:var(--neu)">Publicación: los commits de los repositorios marcados se envían a sus remotos y quedan a la vista de quien tenga acceso. No se puede deshacer desde aquí.</div>':'')+
+   '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="suave">Plan según el último análisis (hace 4 min); si algo cambió desde entonces, vuelva a analizar.</span><span class="esp"></span><button class="b marco" id="reanalizar">Volver a analizar</button></div>'+
+   (tipo==='sincronizar'?'<div><div class="lbl">Mensaje del commit</div><input class="campo" value="Sincronización del 2026-11-19"></div><div style="display:flex;gap:14px;flex-wrap:wrap"><label class="chk"><input type="checkbox" id="sv"> Solo verificar (no toca nada; --check)</label><label class="chk"><input type="checkbox" id="sp"> Sin pull previo (--no-pull)</label><label class="chk"><input type="checkbox"> Ejecutar el sync.sh original</label></div>':'')+
+   '<div class="plan" id="plan">'+filas()+'</div></div><div class="pie"><span class="suave" style="margin-right:auto" id="lote-est">Enviar verifica después que no quede nada por enviar.</span><button class="b marco" data-cerrar>Cancelar</button><button class="b prim" id="ejecutar">Ejecutar el plan</button></div>');
+  var sv=$('#sv',c),sp=$('#sp',c);
+  if(sv)sv.onchange=sp.onchange=function(){$('#plan').innerHTML=filas(sv.checked,sp.checked);$('#ejecutar').textContent=sv.checked?'Verificar':'Ejecutar el plan'};
+  $('#reanalizar',c).onclick=function(){$('#lote-est').textContent='Analizado de nuevo: el plan no cambió.'};
+  $('#ejecutar',c).onclick=function(){var pf=$$('#plan .pf:not(.salta) .mot');var k=0;this.disabled=true;
+    (function paso(){if(k<pf.length){pf[k].textContent='hecho';pf[k].className='mot ok';k++;$('#lote-est').textContent='Ejecutando '+k+' de '+pf.length+'…';setTimeout(paso,350)}else{$('#lote-est').textContent='Listo: 4 hechos, 3 saltados; nada quedó por enviar. El detalle, en Resultados (F4).';E.salida='resultados';salida()}})()};
+}
+var GH=[['website-achalma','hub académico Quarto',1],['lliphi','temas de KDE Plasma',1],['obsidian-captura','captura rápida a un diario por día',1],['obsidian-tableros','vistas en bloques de código',1],['aequilibria','blog satélite',1],['CampusTeX-Math','libros de curso preuniversitario',1],['awesome-ai-prompts','biblioteca de prompts y skills',1],['dotfiles','reproducir la máquina',0],['quarto-dashboards','ejemplos de tableros (fork)',0,1],['gui-comun','marco común de los studios',1],['scripts_for_facebook','herramienta de redes',0]];
+function dClonar(){
+  var paso=0;
+  function cuerpo(){
+    if(paso===0)return '<div style="display:flex;gap:8px;align-items:end;flex-wrap:wrap"><div style="flex:1;min-width:160px"><div class="lbl">Usuario de GitHub</div><input class="campo" value="achalmaedison"></div><div style="flex:1;min-width:160px"><div class="lbl">Token (opcional, para los privados)</div><input class="campo" type="password" placeholder="desde el entorno" autocomplete="off"></div><button class="b marco">Consultar</button></div>'+
+     '<div style="display:flex;gap:8px;align-items:center"><span>'+GH.length+' repositorios · <b id="marc">2</b> marcados</span><span class="esp"></span><button class="b" id="m-todo">Marcar todo</button><button class="b" id="m-nada">Ninguno</button></div><div class="plan" id="gh">'+
+     GH.map(function(g,i){return '<div class="pf'+(g[2]?' salta':'')+'" style="grid-template-columns:22px minmax(0,190px) minmax(0,1fr) auto"><input type="checkbox" '+(g[2]?'disabled':(i===7||i===10?'checked':''))+' style="accent-color:var(--acento)" aria-label="'+g[0]+'"><b style="font-weight:500">'+g[0]+(g[3]?' (fork)':'')+'</b><span class="suave">'+g[1]+'</span><span class="mot'+(g[2]?' ok':'')+'">'+(g[2]?'ya clonado':'')+'</span></div>'}).join('')+'</div>';
+    return '<div><div class="lbl">Directorio de destino</div><div style="display:flex;gap:6px"><input class="campo mono" value="~/Documents"><button class="b marco">Elegir…</button></div></div><div style="display:flex;gap:14px;flex-wrap:wrap"><label class="chk"><input type="checkbox"> Incluir forks</label><label class="chk"><input type="checkbox"> Instantánea sin carpeta .git</label><label class="chk"><input type="checkbox" checked id="simu"> Simular (no clona; dice qué haría)</label><label class="chk"><input type="checkbox" checked> Registrar en repos-config.yml</label></div>'+
+     '<div class="mensaje" style="--c:var(--info)" id="res-clon">Se clonarán 2: dotfiles → ~/Documents/dotfiles (existe una carpeta con ese nombre: se salta), scripts_for_facebook → ~/Documents/scripts_for_facebook (ya está en el registro con otra ruta: se avisa).</div>';
+  }
+  function pintar(){var c=capa('<div class="cab"><span>Clonar desde GitHub</span><span class="suave">paso '+(paso+1)+' de 2</span></div><div class="cuerpo-d">'+cuerpo()+'</div><div class="pie"><button class="b marco" data-cerrar>Cancelar</button>'+(paso?'<button class="b marco" id="atras">Atrás</button><button class="b prim" id="clonar-ya">Simular</button>':'<button class="b prim" id="sig">Siguiente</button>')+'</div>');
+    if(paso===0){var cnt=function(){$('#marc').textContent=$$('#gh input:checked').length};$$('#gh input').forEach(function(i){i.onchange=cnt});$('#m-todo').onclick=function(){$$('#gh input:not([disabled])').forEach(function(i){i.checked=true});cnt()};$('#m-nada').onclick=function(){$$('#gh input').forEach(function(i){i.checked=false});cnt()};$('#sig').onclick=function(){paso=1;pintar()}}
+    else{$('#atras').onclick=function(){paso=0;pintar()};var s=$('#simu');s.onchange=function(){$('#clonar-ya').textContent=s.checked?'Simular':'Clonar'};$('#clonar-ya').onclick=function(){$('#res-clon').style.setProperty('--c','var(--pos)');$('#res-clon').textContent=s.checked?'Simulación: 1 se clonaría (scripts_for_facebook), 1 se salta (dotfiles: la carpeta existe). Nada se escribió.':'Clonado scripts_for_facebook y registrado en el grupo Herramientas; dotfiles se saltó.'}}
+  }
+  pintar();
+}
+function paleta(){
+  var items=[];MENUS.forEach(function(m){m[1].forEach(function(it){if(it!=='|')items.push([it[0].replace('✓ ',''),m[0]+(it[1]?' · '+it[1]:''),it[2]||''])})});
+  GRUPOS.forEach(function(g){g[1].forEach(function(r){items.push(['Ir a '+r[0],'repositorio · '+g[0],'repo:'+r[0]])})});
+  var c=capa('<input id="pq" placeholder="Escriba una orden o «Ir a …»" aria-label="Buscar orden"><div class="res" id="pres"></div>','paleta'),sel=0,vis=[];
+  function filtrar(){var q=$('#pq').value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');vis=items.filter(function(i){return i[0].toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').indexOf(q)>=0}).slice(0,12);sel=Math.min(sel,vis.length-1);
+    $('#pres').innerHTML=vis.length?vis.map(function(i,k){return '<span class="'+(k===sel?'on':'')+'" data-k="'+k+'">'+esc(i[0])+'<small>'+esc(i[1])+'</small></span>'}).join(''):'<span><small>Nada coincide</small></span>';
+    $$('#pres span[data-k]').forEach(function(s){s.onclick=function(){ejecutar(vis[+s.dataset.k])}})}
+  function ejecutar(i){$('#capa').hidden=true;if(i[2].indexOf('repo:')===0){E.repo=i[2].slice(5);pantalla('historial')}else orden(i[2],i[0])}
+  $('#pq').oninput=function(){sel=0;filtrar()};
+  $('#pq').onkeydown=function(e){if(e.key==='ArrowDown'){sel=Math.min(sel+1,vis.length-1);filtrar();e.preventDefault()}else if(e.key==='ArrowUp'){sel=Math.max(sel-1,0);filtrar();e.preventDefault()}else if(e.key==='Enter'&&vis[sel])ejecutar(vis[sel])};
+  filtrar();$('#pq').focus();
+}
+function salida(){$$('#pest-salida span[data-s]').forEach(function(s){s.classList.toggle('on',s.dataset.s===E.salida)});$('#salida-txt').textContent=SALIDA[E.salida]}
+$$('#pest-salida span[data-s]').forEach(function(s){s.onclick=function(){E.salida=s.dataset.s;salida()}});
+
+/* ---------- navegación ---------- */
+function enlazar(r){
+  $$('[data-accion]',r).forEach(function(b){b.onclick=function(){tarea('«'+b.dataset.accion+'»: en la maqueta no hace nada; en la app corre con su progreso y su estado.')}});
+  $$('[data-ir]',r).forEach(function(b){if(b.tagName!=='SPAN')b.onclick=function(){orden(b.dataset.ir)}});
+}
+function marcar(){
+  $$('#g-pantalla button').forEach(function(b){b.setAttribute('aria-pressed',b.dataset.p===E.p)});
+  $$('.abajo-cel span').forEach(function(s){s.classList.toggle('on',s.dataset.c===E.p)});
+}
+function pantalla(p,rama){
+  E.p=p;E.sel={};if(p!=='sincronizar')$('#capa').hidden=true;
+  marcar();cabecera(rama);listaRepos();
+  var base=(p==='sincronizar'||p==='clonar')?'panorama':p;
+  ({historial:vHistorial,cambios:vCambios,ramas:vRamas,conflictos:vConflictos,guardados:vGuardados,panorama:vPanorama})[base]();
+  $('#pestanas').hidden=base==='panorama';
+  if(p==='sincronizar')dLote(); if(p==='clonar')dClonar();
+  if(location.hash.slice(1)!==p)history.replaceState(null,'','#'+p);
+}
+$$('#g-pantalla button').forEach(function(b){b.onclick=function(){E.lote=null;pantalla(b.dataset.p)}});
+$$('.abajo-cel span').forEach(function(s){s.onclick=function(){if(s.dataset.c==='repos'){V.classList.toggle('ver-repos');$$('.abajo-cel span').forEach(function(x){x.classList.toggle('on',x===s&&V.classList.contains('ver-repos'))});return}V.classList.remove('ver-repos');pantalla(s.dataset.c)}});
+$('#ir-panorama').onclick=function(){V.classList.remove('ver-repos');pantalla('panorama')};
+$('#aviso-sin-reg').onclick=function(){capa('<div class="cab"><span>Repositorios sin registrar</span><span class="suave">en ~/Documents</span></div><div class="cuerpo-d"><div class="plan">'+[['tiqsi','~/Documents/tiqsi','Plataforma Qillqa'],['wayra','~/Documents/wayra','Plataforma Qillqa'],['obsidian-lliphi','~/Documents/obsidian-lliphi','Herramientas']].map(function(r){return '<div class="pf"><input type="checkbox" checked style="accent-color:var(--acento)" aria-label="'+r[0]+'"><b style="font-weight:500">'+r[0]+'</b><span class="mono suave">'+r[1]+'</span><span class="mot">grupo: '+r[2]+'</span></div>'}).join('')+'</div><div class="suave">Se registran solo los marcados; los demás se pueden ignorar para que no vuelvan a avisar.</div></div><div class="pie"><button class="b marco" data-cerrar>Ignorar los no marcados</button><button class="b prim" data-cerrar>Registrar 3</button></div>','chico')};
+$('#abrir-paleta').onclick=function(e){e.stopPropagation();paleta()};
+enlazar($('.barra'));enlazar($('.pie-repos'));
+$$('#g-tema button').forEach(function(b){b.onclick=function(){raiz.setAttribute('data-theme',b.dataset.t);$$('#g-tema button').forEach(function(x){x.setAttribute('aria-pressed',x===b)})}});
+var forzado=null;
+function ancho(){var cel=forzado?forzado==='celular':window.innerWidth<760;V.classList.toggle('celular',cel);$$('#g-ancho button').forEach(function(x){x.setAttribute('aria-pressed',x.dataset.a===(cel?'celular':'escritorio'))})}
+$$('#g-ancho button').forEach(function(b){b.onclick=function(){forzado=b.dataset.a;ancho()}});
+window.addEventListener('resize',ancho);
+document.addEventListener('keydown',function(e){
+  if(e.key==='Escape'){if(!$('#capa').hidden)cerrarCapa();else if(E.cmp>=0){E.cmp=-1;vHistorial()}cerrarMenu();return}
+  if(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA'){if(e.ctrlKey&&e.key==='Enter'&&$('#confirmar')&&!$('#confirmar').disabled)$('#confirmar').click();return}
+  var mapa={'1':'historial','2':'cambios','3':'ramas','4':'conflictos','5':'guardados','0':'panorama'};
+  if((e.ctrlKey||e.altKey)&&mapa[e.key]){e.preventDefault();pantalla(mapa[e.key])}
+  else if(e.ctrlKey&&(e.key==='k'||e.key==='K')){e.preventDefault();paleta()}
+  else if(e.key==='F4'){e.preventDefault();orden('salida')}
+  else if(e.key==='F5'){e.preventDefault();tarea('Actualizado: 58 repositorios en 1,8 s, sin traer de los remotos.',true)}
+  else if(e.key==='F9'){e.preventDefault();$('.repos').hidden=!$('.repos').hidden;$('.cuerpo').style.gridTemplateColumns=$('.repos').hidden?'minmax(0,1fr)':''}
+});
+if(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches){raiz.setAttribute('data-theme','dark');$$('#g-tema button').forEach(function(x){x.setAttribute('aria-pressed',x.dataset.t==='dark')})}
+menus();salida();ancho();
+var h=(location.hash||'').slice(1);
+pantalla(['historial','cambios','ramas','conflictos','guardados','panorama','sincronizar','clonar'].indexOf(h)>=0?h:'historial');
+})();
 </script>
 </body>
 </html>
