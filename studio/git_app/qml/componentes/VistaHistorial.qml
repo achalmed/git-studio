@@ -117,8 +117,10 @@ QQC2.SplitView {
             height: Kirigami.Units.gridUnit * 1.6
             padding: 0
             highlighted: hash === raiz.elegido || hash === raiz.comparado
-            // lo secundario de la fila: tenue, y el texto del resaltado en la elegida (contraste del tema)
-            readonly property color tenue: highlighted ? Kirigami.Theme.highlightedTextColor : Kirigami.Theme.disabledTextColor
+            hoverEnabled: true
+            // 2026-11-19: la elegida, teñida (sin marca: el grafo ocupa ese borde); el texto conserva sus colores
+            background: FondoFila { fila: fila; conMarca: false; radius: 0 }
+            readonly property color tenue: Kirigami.Theme.disabledTextColor
             // un MouseArea encima: el ItemDelegate se quedaba con la pulsación y el TapHandler a veces no la veía
             MouseArea {
                 anchors.fill: parent
@@ -148,7 +150,7 @@ QQC2.SplitView {
                 columna: fila.columna
                 carriles: fila.carriles
                 cabeza: fila.cabeza
-                resaltada: fila.highlighted
+                resaltada: false
             }
             contentItem: RowLayout {
                 spacing: Kirigami.Units.smallSpacing
@@ -179,7 +181,7 @@ QQC2.SplitView {
                         }
                     }
                 }
-                QQC2.Label { text: fila.resumen; elide: Text.ElideRight; Layout.fillWidth: true; font.bold: fila.cabeza }
+                QQC2.Label { text: fila.resumen; elide: Text.ElideRight; Layout.fillWidth: true; font.bold: fila.cabeza; font.weight: fila.cabeza ? Font.Bold : fila.highlighted ? Font.DemiBold : Font.Normal }
                 QQC2.Label { text: fila.autor; color: fila.tenue; elide: Text.ElideRight; Layout.maximumWidth: Kirigami.Units.gridUnit * 8 }
                 QQC2.Label { text: fila.hace; color: fila.tenue; font: Kirigami.Theme.smallFont; Layout.preferredWidth: Kirigami.Units.gridUnit * 4.5 }
                 QQC2.Label { text: fila.corto; font.family: Kirigami.Theme.fixedWidthFont.family; color: fila.tenue; Layout.rightMargin: Kirigami.Units.smallSpacing }
@@ -276,6 +278,8 @@ QQC2.SplitView {
                         Accessible.name: "Archivos del commit"
                         delegate: QQC2.ItemDelegate {
                             id: archivo
+            hoverEnabled: true
+            background: FondoFila { fila: archivo }
                             required property string tipo
                             required property string ruta
                             required property string nombre
@@ -297,8 +301,8 @@ QQC2.SplitView {
                                 }
                                 QQC2.Label { text: archivo.nombre; elide: Text.ElideMiddle; Layout.fillWidth: true }
                                 QQC2.Label { text: archivo.carpeta; elide: Text.ElideLeft; color: Kirigami.Theme.disabledTextColor; font: Kirigami.Theme.smallFont; Layout.maximumWidth: Kirigami.Units.gridUnit * 7 }
-                                QQC2.Label { visible: archivo.anadidas > 0; text: "+" + archivo.anadidas; color: archivo.highlighted ? Kirigami.Theme.highlightedTextColor : Kirigami.Theme.positiveTextColor; font.family: Kirigami.Theme.fixedWidthFont.family }
-                                QQC2.Label { visible: archivo.quitadas > 0; text: "−" + archivo.quitadas; color: archivo.highlighted ? Kirigami.Theme.highlightedTextColor : Kirigami.Theme.negativeTextColor; font.family: Kirigami.Theme.fixedWidthFont.family }
+                                QQC2.Label { visible: archivo.anadidas > 0; text: "+" + archivo.anadidas; color: Kirigami.Theme.positiveTextColor; font.family: Kirigami.Theme.fixedWidthFont.family }
+                                QQC2.Label { visible: archivo.quitadas > 0; text: "−" + archivo.quitadas; color: Kirigami.Theme.negativeTextColor; font.family: Kirigami.Theme.fixedWidthFont.family }
                                 QQC2.Label { visible: archivo.anadidas < 0; text: "binario"; color: Kirigami.Theme.disabledTextColor; font: Kirigami.Theme.smallFont }
                             }
                         }

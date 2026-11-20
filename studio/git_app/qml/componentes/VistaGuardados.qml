@@ -62,6 +62,8 @@ QQC2.SplitView {
             Accessible.name: "Cambios guardados"
             delegate: QQC2.ItemDelegate {
                 id: fila
+            hoverEnabled: true
+            background: FondoFila { fila: fila }
                 required property string ref
                 required property string mensaje
                 required property string rama
@@ -107,12 +109,17 @@ QQC2.SplitView {
             QQC2.ScrollBar.vertical: QQC2.ScrollBar { id: barra2 }
             Accessible.name: "Archivos del guardado"
             delegate: QQC2.ItemDelegate {
+                id: archivoGuardado
                 required property string tipo
                 required property string ruta
                 width: ListView.view.anchoFila
                 highlighted: ruta === raiz.espacio.diferenciaGuardado.ruta
+                hoverEnabled: true
+                leftInset: Kirigami.Units.smallSpacing / 2
+                rightInset: Kirigami.Units.smallSpacing / 2
+                background: FondoFila { fila: archivoGuardado }
                 text: tipo + "  " + ruta
-                font.family: Kirigami.Theme.fixedWidthFont.family
+                contentItem: QQC2.Label { text: archivoGuardado.text; font.family: Kirigami.Theme.fixedWidthFont.family; elide: Text.ElideMiddle }
                 onClicked: raiz.espacio.verArchivoGuardado(ruta)
             }
         }

@@ -7,6 +7,7 @@ import org.kde.kirigami as Kirigami
 Kirigami.Dialog {
     id: dialogo
     title: "Añadir repositorio"
+    showCloseButton: false              // 2026-11-19: el pie ya cierra; la X de Kirigami es un círculo rojo en Colloid
     standardButtons: Kirigami.Dialog.Ok | Kirigami.Dialog.Cancel
     padding: Kirigami.Units.largeSpacing
     preferredWidth: Kirigami.Units.gridUnit * 28

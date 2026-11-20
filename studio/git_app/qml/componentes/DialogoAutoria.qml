@@ -13,7 +13,10 @@ Kirigami.Dialog {
     property string ref: ""
     signal irACommit(string hash)
     title: "Autoría de " + (espacio ? espacio.autoriaRuta : "") + (ref ? " en " + ref.substring(0, 8) : "")
+    showCloseButton: false              // 2026-11-19: el pie ya cierra; la X de Kirigami es un círculo rojo en Colloid
     standardButtons: Kirigami.Dialog.Close
+    // el «Cerrar» del pie, sin el icono del tema (en Colloid, un círculo rojo)
+    onOpened: { const b = standardButton(Kirigami.Dialog.Close); if (b) b.icon.name = "" }
     padding: 0
     preferredWidth: Kirigami.Units.gridUnit * 60
     preferredHeight: Kirigami.Units.gridUnit * 34

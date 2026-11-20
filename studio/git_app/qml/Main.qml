@@ -174,21 +174,33 @@ VentanaBase {
                 ColumnLayout {
                     spacing: 0
                     CabeceraRepo { Layout.fillWidth: true; espacio: ventana.espacio; acciones: ventana.registro }
-                    QQC2.TabBar {
-                        id: pestanas
+                    // 2026-11-19: las pestañas del repositorio como pozo (gui-comun 4.2), con su recuento; ← → con el teclado
+                    QQC2.ToolBar {
                         Layout.fillWidth: true
-                        currentIndex: Math.min(ventana.pestana, count - 1)
-                        onCurrentIndexChanged: ventana.pestana = currentIndex
-                        QQC2.TabButton { text: "Historial"; icon.name: "view-history"; width: implicitWidth }
-                        QQC2.TabButton { text: "Cambios" + (ventana.espacio.cuantosCambios ? " (" + (ventana.espacio.noPreparados.filas + ventana.espacio.preparados.filas) + ")" : ""); icon.name: "document-edit"; width: implicitWidth }
-                        QQC2.TabButton { text: "Ramas y etiquetas"; icon.name: "vcs-branch"; width: implicitWidth }
-                        QQC2.TabButton {
-                            text: "Conflictos (" + ventana.espacio.conflictos.filas + ")"
-                            icon.name: "vcs-conflicting"
-                            visible: ventana.espacio.conflictos.filas > 0 || ventana.espacio.estado.fusion === true
-                            width: visible ? implicitWidth : 0
+                        position: QQC2.ToolBar.Header
+                        RowLayout {
+                            anchors.fill: parent
+                            SelectorSegmentado {
+                                id: pestanas
+                                Layout.leftMargin: Kirigami.Units.smallSpacing
+                                titulo: "Vista del repositorio"
+                                readonly property int currentIndex: Math.min(ventana.pestana, 4)
+                                opciones: [
+                                    { clave: "0", texto: "Historial", icono: "vcs-commit" },
+                                    { clave: "1", texto: "Cambios", icono: "document-edit",
+                                      contador: ventana.espacio.cuantosCambios ? (ventana.espacio.noPreparados.filas + ventana.espacio.preparados.filas) : undefined },
+                                    { clave: "2", texto: "Ramas y etiquetas", icono: "vcs-branch" },
+                                    { clave: "3", texto: "Conflictos", color: Kirigami.Theme.negativeTextColor,
+                                      contador: ventana.espacio.conflictos.filas,
+                                      visible: ventana.espacio.conflictos.filas > 0 || ventana.espacio.estado.fusion === true },
+                                    { clave: "4", texto: "Guardados", icono: "document-save",
+                                      contador: ventana.espacio.guardados.filas ? ventana.espacio.guardados.filas : undefined }
+                                ]
+                                onElegida: clave => ventana.pestana = parseInt(clave)
+                                Binding on actual { value: String(Math.min(ventana.pestana, 4)) }
+                            }
+                            Item { Layout.fillWidth: true }
                         }
-                        QQC2.TabButton { text: "Guardados" + (ventana.espacio.guardados.filas ? " (" + ventana.espacio.guardados.filas + ")" : ""); icon.name: "document-save"; width: implicitWidth }
                     }
                     StackLayout {
                         Layout.fillWidth: true

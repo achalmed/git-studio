@@ -7,7 +7,10 @@ import org.kde.kirigami as Kirigami
 Kirigami.Dialog {
     id: dialogo
     title: "Remotos de " + studio.repositorios.actual
+    showCloseButton: false              // 2026-11-19: el pie ya cierra; la X de Kirigami es un círculo rojo en Colloid
     standardButtons: Kirigami.Dialog.Close
+    // el «Cerrar» del pie, sin el icono del tema (en Colloid, un círculo rojo)
+    onOpened: { const b = standardButton(Kirigami.Dialog.Close); if (b) b.icon.name = "" }
     padding: 0
     preferredWidth: Kirigami.Units.gridUnit * 34
     preferredHeight: Kirigami.Units.gridUnit * 20

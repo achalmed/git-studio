@@ -6,6 +6,7 @@ import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls as QQC2
 import org.kde.kirigami as Kirigami
+import GuiComun
 
 ColumnLayout {
     id: raiz
@@ -64,6 +65,8 @@ ColumnLayout {
         }
         delegate: QQC2.ItemDelegate {
             id: fila
+            hoverEnabled: true
+            background: FondoFila { fila: fila }
             required property string nombre
             required property string tipo
             required property bool actual
@@ -89,9 +92,11 @@ ColumnLayout {
             contentItem: RowLayout {
                 spacing: Kirigami.Units.smallSpacing
                 Kirigami.Icon { source: fila.tipo === "etiqueta" ? "tag" : (fila.tipo === "remota" ? "folder-cloud" : "vcs-branch"); implicitWidth: Kirigami.Units.iconSizes.small; implicitHeight: implicitWidth }
-                QQC2.Label { text: fila.nombre; font.bold: fila.actual; elide: Text.ElideMiddle; Layout.fillWidth: true; color: fila.vencida ? Kirigami.Theme.negativeTextColor : Kirigami.Theme.textColor }
+                QQC2.Label { text: fila.nombre; font.bold: fila.actual; elide: Text.ElideMiddle; Layout.fillWidth: true; color: Kirigami.Theme.textColor }
                 // 2026-11-18: una rama wip/… de más de 7 días (N 11.9), en negativo; una al día, sus días en tenue
-                QQC2.Label { visible: fila.dias >= 0; text: fila.dias + (fila.dias === 1 ? " día" : " días"); color: fila.vencida ? Kirigami.Theme.negativeTextColor : Kirigami.Theme.disabledTextColor; font: Kirigami.Theme.smallFont }
+                // la rama wip de más de 7 días: su edad como etiqueta negativa (antes, la fila entera en rojo)
+                EtiquetaNivel { visible: fila.dias >= 0 && fila.vencida; text: fila.dias + " días"; nivel: "negativo" }
+                QQC2.Label { visible: fila.dias >= 0 && !fila.vencida; text: fila.dias + (fila.dias === 1 ? " día" : " días"); color: Kirigami.Theme.disabledTextColor; font: Kirigami.Theme.smallFont }
                 QQC2.Label { visible: fila.upstream !== ""; text: "→ " + fila.upstream + (fila.sinRemoto ? " (ya no existe)" : ""); color: fila.sinRemoto ? Kirigami.Theme.neutralTextColor : Kirigami.Theme.disabledTextColor; font: Kirigami.Theme.smallFont; elide: Text.ElideMiddle; Layout.maximumWidth: Kirigami.Units.gridUnit * 10 }
                 QQC2.Label { visible: fila.adelante > 0; text: "↑" + fila.adelante; color: Kirigami.Theme.neutralTextColor; font.family: Kirigami.Theme.fixedWidthFont.family; Accessible.name: fila.adelante + " por enviar" }
                 QQC2.Label { visible: fila.atras > 0; text: "↓" + fila.atras; color: Kirigami.Theme.activeTextColor; font.family: Kirigami.Theme.fixedWidthFont.family; Accessible.name: fila.atras + " por traer" }

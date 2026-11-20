@@ -13,6 +13,7 @@ Kirigami.Dialog {
     property string que: "rama"            // rama · etiqueta
     property string desde: ""
     title: que === "rama" ? "Nueva rama" : "Nueva etiqueta"
+    showCloseButton: false              // 2026-11-19: el pie ya cierra; la X de Kirigami es un círculo rojo en Colloid
     standardButtons: Kirigami.Dialog.Cancel
     padding: Kirigami.Units.largeSpacing
     preferredWidth: Kirigami.Units.gridUnit * 26

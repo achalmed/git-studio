@@ -6,12 +6,16 @@ import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls as QQC2
 import org.kde.kirigami as Kirigami
+import GuiComun
 
 Kirigami.Dialog {
     id: dialogo
     readonly property var repos: studio.repositorios
     title: "Repositorios sin registrar"
+    showCloseButton: false              // 2026-11-19: el pie ya cierra; la X de Kirigami es un círculo rojo en Colloid
     standardButtons: Kirigami.Dialog.Close
+    // el «Cerrar» del pie, sin el icono del tema (en Colloid, un círculo rojo)
+    onOpened: { const b = standardButton(Kirigami.Dialog.Close); if (b) b.icon.name = "" }
     padding: 0
     preferredWidth: Kirigami.Units.gridUnit * 36
     preferredHeight: Kirigami.Units.gridUnit * 28
@@ -46,6 +50,9 @@ Kirigami.Dialog {
         QQC2.Label {
             Layout.fillWidth: true
             Layout.margins: Kirigami.Units.largeSpacing
+            // un ancho preferido: sin él, la frase larga ensanchaba el diálogo hasta la ventana
+            Layout.preferredWidth: Kirigami.Units.gridUnit * 34
+            color: Kirigami.Theme.disabledTextColor
             wrapMode: Text.WordWrap
             text: "Carpetas con .git en " + dialogo.repos.directorioBase + " (hasta tres niveles, sin carpetas ocultas ni worktrees) "
                   + "que no están en repos-config.yml. Se añaden con su rama principal (main o master si existen)."
@@ -88,16 +95,21 @@ Kirigami.Dialog {
                 width: ListView.view.anchoFila
                 text: nombre
                 checked: marcado
-                enabled: valido                         // un dañado (HEAD no resuelve) no se puede registrar
-                onToggled: dialogo.repos.marcarHallazgo(index, checked)
+                // un dañado (HEAD no resuelve) no se puede registrar: su casilla, apagada y sin efecto; la fila sigue
+                // legible (deshabilitada, el motivo en rojo quedaba en 1,7:1 sobre el fondo)
+                indicator.opacity: valido ? 1 : 0.3
+                onToggled: { if (!valido) { checked = false; return } dialogo.repos.marcarHallazgo(index, checked) }
                 Accessible.name: nombre + ", " + fila.detalle
                 readonly property string detalle: !valido ? "HEAD no resuelve: sin commits o rama dañada; revísalo antes de registrarlo"
                                                           : rama + (tipo === "submódulo" ? " · submódulo" : "") + (ignorado ? " · ignorado" : "")
                 contentItem: RowLayout {
-                    QQC2.Label { text: fila.nombre; Layout.preferredWidth: Kirigami.Units.gridUnit * 14; elide: Text.ElideMiddle }
+                    spacing: Kirigami.Units.largeSpacing
+                    QQC2.Label { text: fila.nombre; Layout.preferredWidth: Kirigami.Units.gridUnit * 14; elide: Text.ElideMiddle; opacity: fila.valido ? 1 : 0.6 }
+                    EtiquetaNivel { visible: !fila.valido; text: "dañado"; nivel: "negativo" }
                     QQC2.Label {
-                        text: fila.detalle; Layout.fillWidth: true; elide: Text.ElideRight; font: Kirigami.Theme.smallFont
-                        color: fila.valido ? Kirigami.Theme.disabledTextColor : Kirigami.Theme.negativeTextColor
+                        text: fila.valido ? fila.detalle : "HEAD no resuelve: sin commits o rama dañada; revísalo antes de registrarlo"
+                        Layout.fillWidth: true; elide: Text.ElideRight; font: Kirigami.Theme.smallFont
+                        color: Kirigami.Theme.disabledTextColor
                     }
                 }
             }

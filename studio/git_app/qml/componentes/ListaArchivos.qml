@@ -76,6 +76,13 @@ ColumnLayout {
             required property string origen
             width: ListView.view.anchoFila
             highlighted: ruta === raiz.rutaActual
+            hoverEnabled: true
+            leftInset: Kirigami.Units.smallSpacing / 2
+            rightInset: Kirigami.Units.smallSpacing / 2
+            topInset: 1
+            bottomInset: 1
+            leftPadding: Kirigami.Units.largeSpacing
+            background: FondoFila { fila: fila }
             onClicked: { lista.currentIndex = index; lista.forceActiveFocus(); raiz.elegido(ruta) }
             onDoubleClicked: raiz.accion(ruta)
             TapHandler { acceptedButtons: Qt.RightButton; onTapped: { lista.currentIndex = fila.index; raiz.elegido(fila.ruta); if (raiz.menuContextual) { raiz.menuContextual.ruta = fila.ruta; raiz.menuContextual.popup() } } }
@@ -85,13 +92,24 @@ ColumnLayout {
             QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
             contentItem: RowLayout {
                 spacing: Kirigami.Units.smallSpacing
-                QQC2.Label {
-                    text: fila.tipo
-                    font.family: Kirigami.Theme.fixedWidthFont.family
-                    font.bold: true
-                    color: raiz.colorTipo(fila.tipo)
-                    horizontalAlignment: Text.AlignHCenter
+                // el tipo como plaquita: la letra sobre un tinte de su color (antes, un carácter suelto)
+                Rectangle {
                     Layout.preferredWidth: Kirigami.Units.gridUnit
+                    Layout.preferredHeight: Kirigami.Units.gridUnit
+                    Layout.alignment: Qt.AlignVCenter
+                    radius: Kirigami.Units.cornerRadius
+                    color: Kirigami.ColorUtils.tintWithAlpha(Kirigami.Theme.backgroundColor, raiz.colorTipo(fila.tipo), 0.18)
+                    border.width: 1
+                    border.color: Kirigami.ColorUtils.tintWithAlpha(Kirigami.Theme.backgroundColor, raiz.colorTipo(fila.tipo), 0.45)
+                    QQC2.Label {
+                        anchors.centerIn: parent
+                        text: fila.tipo
+                        font.family: Kirigami.Theme.fixedWidthFont.family
+                        font.pointSize: Kirigami.Theme.smallFont.pointSize
+                        font.bold: true
+                        color: raiz.colorTipo(fila.tipo)
+                        Accessible.ignored: true
+                    }
                 }
                 QQC2.Label { text: fila.nombre; elide: Text.ElideMiddle; Layout.fillWidth: true }
                 QQC2.Label { text: fila.carpeta; elide: Text.ElideLeft; color: Kirigami.Theme.disabledTextColor; font: Kirigami.Theme.smallFont; Layout.maximumWidth: Kirigami.Units.gridUnit * 8 }

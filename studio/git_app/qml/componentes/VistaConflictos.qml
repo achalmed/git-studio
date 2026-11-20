@@ -81,14 +81,25 @@ ColumnLayout {
             model: raiz.espacio.conflictos
             Accessible.name: "Archivos en conflicto"
             delegate: QQC2.ItemDelegate {
+                id: conflicto
                 required property string ruta
                 width: ListView.view.width
                 text: ruta
-                icon.name: "vcs-conflicting"
                 highlighted: ruta === raiz.ruta
+                hoverEnabled: true
+                leftInset: Kirigami.Units.smallSpacing / 2
+                rightInset: Kirigami.Units.smallSpacing / 2
+                leftPadding: Kirigami.Units.largeSpacing
+                background: FondoFila { fila: conflicto }
+                // el archivo en conflicto: su etiqueta negativa y el nombre (antes, un círculo naranja a todo color)
+                contentItem: RowLayout {
+                    spacing: Kirigami.Units.smallSpacing
+                    EtiquetaNivel { text: "U"; nivel: "negativo"; Accessible.name: "en conflicto" }
+                    QQC2.Label { text: conflicto.ruta; elide: Text.ElideMiddle; Layout.fillWidth: true; font.weight: conflicto.highlighted ? Font.DemiBold : Font.Normal }
+                }
                 onClicked: raiz.elegir(ruta)
             }
-            Kirigami.PlaceholderMessage { anchors.centerIn: parent; width: parent.width - Kirigami.Units.gridUnit * 2; visible: lista.count === 0; text: "Sin conflictos"; icon.name: "vcs-normal" }
+            Kirigami.PlaceholderMessage { anchors.centerIn: parent; width: parent.width - Kirigami.Units.gridUnit * 2; visible: lista.count === 0; text: "Sin conflictos"; icon.name: "checkmark" }
         }
 
         ColumnLayout {

@@ -48,28 +48,41 @@ ColumnLayout {
         Keys.onEscapePressed: text = ""
         Accessible.name: "Buscar repositorio"
     }
+    // 2026-11-19: los filtros como píldoras con su recuento (OpcionColor de gui-comun 4.2): el elegido teñido y con
+    // borde; los que no tienen nada que mostrar se ocultan (Todos siempre); los de problemas llevan el punto negativo
     Flow {
         Layout.fillWidth: true
         Layout.leftMargin: Kirigami.Units.smallSpacing
         Layout.rightMargin: Kirigami.Units.smallSpacing
-        spacing: Kirigami.Units.smallSpacing
+        Layout.bottomMargin: Kirigami.Units.smallSpacing
+        spacing: Kirigami.Units.smallSpacing / 2
         Repeater {
             model: raiz.repos.filtros
-            delegate: QQC2.ToolButton {
+            delegate: OpcionColor {
                 required property var modelData
-                text: modelData.texto + " " + modelData.contador
-                icon.name: modelData.icono
-                checkable: true
-                checked: raiz.repos.filtro === modelData.nombre
-                display: QQC2.AbstractButton.TextBesideIcon
-                font: Kirigami.Theme.smallFont
+                visible: modelData.nombre === "todos" || modelData.contador > 0 || raiz.repos.filtro === modelData.nombre
+                text: modelData.texto + "  " + modelData.contador
+                color: modelData.nombre === "problemas" || modelData.nombre === "wip" ? Kirigami.Theme.negativeTextColor : "transparent"
+                icon.name: modelData.nombre === "problemas" || modelData.nombre === "wip" ? "" : modelData.icono
+                compacta: true
+                elegida: raiz.repos.filtro === modelData.nombre
                 onClicked: raiz.repos.fijarFiltro(modelData.nombre)
-                Accessible.name: modelData.texto + ", " + modelData.contador
+                Accessible.name: modelData.texto + ", " + modelData.contador + (elegida ? ", elegido" : "")
             }
         }
     }
     QQC2.ItemDelegate {
+        id: panorama
         Layout.fillWidth: true
+        hoverEnabled: true
+        leftInset: Kirigami.Units.smallSpacing / 2
+        rightInset: Kirigami.Units.smallSpacing / 2
+        background: FondoFila { fila: panorama }
+        contentItem: RowLayout {
+            spacing: Kirigami.Units.smallSpacing
+            Kirigami.Icon { source: "view-list-details"; isMask: true; color: Kirigami.Theme.textColor; implicitWidth: Kirigami.Units.iconSizes.small; implicitHeight: implicitWidth }
+            QQC2.Label { text: panorama.text; font.weight: panorama.highlighted ? Font.DemiBold : Font.Normal; Layout.fillWidth: true }
+        }
         text: "Panorama de todos"
         icon.name: "view-list-details"
         highlighted: raiz.panorama
@@ -137,6 +150,13 @@ ColumnLayout {
             height: plegada ? 0 : implicitHeight
             width: ListView.view.anchoFila
             highlighted: !raiz.panorama && nombre === raiz.repos.actual
+            hoverEnabled: true
+            leftInset: Kirigami.Units.smallSpacing / 2
+            rightInset: Kirigami.Units.smallSpacing / 2
+            topInset: 1
+            bottomInset: 1
+            leftPadding: Kirigami.Units.largeSpacing
+            background: FondoFila { fila: fila }
             opacity: habilitado ? 1 : 0.55
             onClicked: { lista.currentIndex = index; raiz.elegido(nombre) }
             TapHandler {
@@ -154,26 +174,46 @@ ColumnLayout {
             QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay * 2
             contentItem: RowLayout {
                 spacing: Kirigami.Units.smallSpacing
-                Kirigami.Icon { source: fila.f.icono || "folder-git"; implicitWidth: Kirigami.Units.iconSizes.smallMedium; implicitHeight: implicitWidth }
+                // 2026-11-19: la carpeta del repositorio, monocroma, con un punto del color de su estado (antes, el emblema de
+                // Dolphin a todo color: naranja, rojo, verde, azul, rosa); «al día» e «inactivo» sin punto: lo normal no grita
+                Item {
+                    implicitWidth: Kirigami.Units.iconSizes.smallMedium
+                    implicitHeight: implicitWidth
+                    Layout.alignment: Qt.AlignVCenter
+                    Kirigami.Icon { anchors.fill: parent; source: "folder-git"; isMask: true; color: fila.habilitado ? Kirigami.Theme.textColor : Kirigami.Theme.disabledTextColor; opacity: 0.85 }
+                    Rectangle {
+                        readonly property string nivel: fila.f.nivel || ""
+                        visible: fila.habilitado && nivel !== "" && nivel !== "positivo" && nivel !== "inactivo"
+                        anchors.right: parent.right
+                        anchors.bottom: parent.bottom
+                        anchors.margins: -Kirigami.Units.smallSpacing / 2
+                        width: Kirigami.Units.smallSpacing * 2.5
+                        height: width
+                        radius: width / 2
+                        color: nivel === "negativo" ? Kirigami.Theme.negativeTextColor : nivel === "activo" ? Kirigami.Theme.activeTextColor : Kirigami.Theme.neutralTextColor
+                        border.width: 2
+                        border.color: Kirigami.Theme.backgroundColor
+                    }
+                }
                 ColumnLayout {
                     spacing: 0
                     Layout.fillWidth: true
                     RowLayout {
                         spacing: Kirigami.Units.smallSpacing
                         Layout.fillWidth: true
-                        QQC2.Label { text: fila.nombre.split("/").pop(); elide: Text.ElideMiddle; Layout.fillWidth: true; font.bold: fila.highlighted }
+                        QQC2.Label { text: fila.nombre.split("/").pop(); elide: Text.ElideMiddle; Layout.fillWidth: true; font.weight: fila.highlighted ? Font.DemiBold : Font.Normal }
                         // el punto de «hay cambios»: un carácter del tipo de letra, en el color neutro del tema
                         QQC2.Label {
                             visible: fila.habilitado && ((fila.f.modificados || 0) > 0 || fila.f.clave === "cambios")
                             text: "●"
-                            color: fila.highlighted ? Kirigami.Theme.highlightedTextColor : Kirigami.Theme.neutralTextColor
+                            color: Kirigami.Theme.neutralTextColor
                             font: Kirigami.Theme.smallFont
                             Accessible.name: "con cambios sin confirmar"
                         }
                     }
                     QQC2.Label {
                         text: fila.habilitado ? (fila.f.rama || "") + (fila.f.modificados ? " · " + fila.f.modificados + " cambios" : "") : "desactivado"
-                        color: fila.highlighted ? Kirigami.Theme.highlightedTextColor : Kirigami.Theme.disabledTextColor
+                        color: Kirigami.Theme.disabledTextColor
                         font: Kirigami.Theme.smallFont; elide: Text.ElideRight; Layout.fillWidth: true
                     }
                     RowLayout {
@@ -182,18 +222,18 @@ ColumnLayout {
                         Layout.fillWidth: true
                         Kirigami.Icon {
                             source: "vcs-branch"; isMask: true
-                            color: fila.highlighted ? Kirigami.Theme.highlightedTextColor : Kirigami.Theme.negativeTextColor
+                            color: Kirigami.Theme.negativeTextColor
                             implicitWidth: Kirigami.Units.iconSizes.small * 0.75; implicitHeight: implicitWidth
                         }
                         QQC2.Label {
                             text: fila.textoWip
-                            color: fila.highlighted ? Kirigami.Theme.highlightedTextColor : Kirigami.Theme.negativeTextColor
+                            color: Kirigami.Theme.negativeTextColor
                             font: Kirigami.Theme.smallFont; elide: Text.ElideMiddle; Layout.fillWidth: true
                         }
                     }
                 }
-                QQC2.Label { visible: (fila.f.adelante || 0) > 0; text: "↑" + fila.f.adelante; color: fila.highlighted ? Kirigami.Theme.highlightedTextColor : Kirigami.Theme.neutralTextColor; font.family: Kirigami.Theme.fixedWidthFont.family; Accessible.name: fila.f.adelante + " por enviar" }
-                QQC2.Label { visible: (fila.f.atras || 0) > 0; text: "↓" + fila.f.atras; color: fila.highlighted ? Kirigami.Theme.highlightedTextColor : Kirigami.Theme.activeTextColor; font.family: Kirigami.Theme.fixedWidthFont.family; Accessible.name: fila.f.atras + " por traer" }
+                QQC2.Label { visible: (fila.f.adelante || 0) > 0; text: "↑" + fila.f.adelante; color: Kirigami.Theme.neutralTextColor; font.family: Kirigami.Theme.fixedWidthFont.family; Accessible.name: fila.f.adelante + " por enviar" }
+                QQC2.Label { visible: (fila.f.atras || 0) > 0; text: "↓" + fila.f.atras; color: Kirigami.Theme.activeTextColor; font.family: Kirigami.Theme.fixedWidthFont.family; Accessible.name: fila.f.atras + " por traer" }
             }
         }
         Kirigami.PlaceholderMessage {

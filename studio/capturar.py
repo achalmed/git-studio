@@ -60,6 +60,9 @@ def main() -> int:
             env = dict(os.environ, XDG_CONFIG_HOME=str(carpeta / "config"))
         env["XDG_CACHE_HOME"] = str(carpeta / "cache")
         env["GIT_STUDIO_CAPTURA"] = "1"
+        # sin pantalla (QT_QPA_PLATFORM=offscreen), sin el tema de plataforma de KDE no se leen la fuente ni el tema de
+        # iconos del kdeglobals temporal (2026-11-19; entorno_con_esquema ya lo pone con --esquema)
+        env.setdefault("QT_QPA_PLATFORMTHEME", "kde")
         if args.muestra:                                 # reingeniería 2026-11-02: datos inventados, HOME temporal
             import muestra
             env["GIT_STUDIO_REPOS_CONFIG"] = str(muestra.crear(carpeta / "casa"))

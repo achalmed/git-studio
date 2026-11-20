@@ -12,6 +12,7 @@ Kirigami.Dialog {
     readonly property var clon: studio.clonado
     property int paso: 0
     title: "Clonar desde GitHub · " + (paso === 0 ? "1 de 2: elegir" : "2 de 2: opciones")
+    showCloseButton: false              // 2026-11-19: el pie ya cierra; la X de Kirigami es un círculo rojo en Colloid
     standardButtons: Kirigami.Dialog.Cancel
     padding: 0
     preferredWidth: Kirigami.Units.gridUnit * 40

@@ -34,13 +34,14 @@ ColumnLayout {
         Layout.fillHeight: true
         modelo: raiz.repos.filtrado
         claveAjustes: "panorama"
+        nivelesBorde: ["negativo", "neutro"]     // lo que pide atención, también con su borde
         mensajeVacio: raiz.repos.total === 0 ? "No hay repositorios en repos-config.yml: añada uno (Ctrl+N) o clone desde GitHub (Ctrl+Mayús+N)"
                                              : "Ningún repositorio coincide con el filtro"
         iconoVacio: "folder-git"
         columnas: [
             { ancho: 0, minimo: 9, conIcono: true },
             { ancho: 6, secundaria: true },
-            { ancho: 9, semantica: true, conIcono: true },
+            { ancho: 11, semantica: true },       // 2026-11-19: el estado en su color, sin el emblema a todo color
             { ancho: 5.5 },
             { ancho: 1.8, alinear: "centro", mono: true },
             { ancho: 1.8, alinear: "centro", mono: true },

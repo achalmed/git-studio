@@ -97,10 +97,10 @@ def construir(app: Aplicacion) -> dict:
                                    "se registran solo los que marques")
     acciones.registrar("archivo.clonar", "&Clonar desde GitHub…", "download", "Ctrl+Shift+N", "Archivo", al_disparar=pedir("clonar"),
                        descripcion="Trae tus repositorios de GitHub (lista marcable) y los registra", operacion="escritura")
-    acciones.registrar("archivo.dolphin", "Mostrar en &Dolphin", "system-file-manager", None, "Archivo",
+    acciones.registrar("archivo.dolphin", "Mostrar en &Dolphin", "folder-open", None, "Archivo",
                        al_disparar=lambda: _carpeta_actual() and app.escritorio.mostrarEnDolphin(_carpeta_actual()),
                        descripcion="Abre Dolphin con la carpeta del repositorio señalada", operacion="lectura")
-    acciones.registrar("archivo.terminal", "Abrir &terminal aquí", "utilities-terminal", "Shift+F4", "Archivo", al_disparar=repos.abrirTerminal,
+    acciones.registrar("archivo.terminal", "Abrir &terminal aquí", "utilities-terminal-symbolic", "Shift+F4", "Archivo", al_disparar=repos.abrirTerminal,
                        descripcion="Abre una terminal en la carpeta del repositorio", operacion="lectura")
     # --- Editar
     acciones.registrar("editar.filtrar", "&Buscar repositorio", "edit-find", StandardKey.Find, "Editar", al_disparar=pedir("filtrar"))
@@ -132,7 +132,7 @@ def construir(app: Aplicacion) -> dict:
                        operacion="preparacion", descripcion="git fetch --all --prune: qué hay de nuevo en los remotos, sin tocar el árbol")
     acciones.registrar("repo.obtener", "&Obtener cambios (pull)…", "download", "Ctrl+Shift+L", "Repositorio", al_disparar=pedir("obtener"),
                        operacion="preparacion", descripcion="Previsualiza y ejecuta git pull en el abierto, la selección o todos")
-    acciones.registrar("repo.enviar", "&Enviar cambios (push)…", "upload-media", "Ctrl+Shift+P", "Repositorio", al_disparar=pedir("enviar"),
+    acciones.registrar("repo.enviar", "&Enviar cambios (push)…", "vcs-push", "Ctrl+Shift+P", "Repositorio", al_disparar=pedir("enviar"),
                        operacion="preparacion", descripcion="Previsualiza y ejecuta git push (publica en los remotos)")
     acciones.registrar("repo.sincronizar", "&Sincronizar…", "folder-sync", "Ctrl+Shift+S", "Repositorio", al_disparar=pedir("sincronizar"),
                        operacion="preparacion", descripcion="pull · commit · push con previsualización del plan por repositorio")

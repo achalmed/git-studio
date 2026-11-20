@@ -18,6 +18,7 @@ Kirigami.Dialog {
     readonly property bool publica: tipo === "enviar" || (tipo === "sincronizar" && !soloVerificar.checked)
 
     title: tipo === "obtener" ? "Obtener cambios (pull)" : tipo === "enviar" ? "Enviar cambios (push)" : "Sincronizar repositorios"
+    showCloseButton: false              // 2026-11-19: el pie ya cierra; la X de Kirigami es un círculo rojo en Colloid
     standardButtons: Kirigami.Dialog.Cancel
     preferredWidth: Kirigami.Units.gridUnit * 40
     preferredHeight: Kirigami.Units.gridUnit * 30
@@ -29,7 +30,7 @@ Kirigami.Dialog {
             if (dialogo.tipo === "enviar") return "Enviar " + n
             return soloVerificar.checked ? "Verificar " + n : "Sincronizar " + n
         }
-        icon.name: dialogo.tipo === "obtener" ? "download" : dialogo.tipo === "enviar" ? "upload-media" : "folder-sync"
+        icon.name: dialogo.tipo === "obtener" ? "vcs-pull" : dialogo.tipo === "enviar" ? "vcs-push" : "folder-sync"
         enabled: dialogo.incluidos.length > 0
         onTriggered: {
             studio.operaciones.ejecutarLote(dialogo.tipo, dialogo.incluidos, mensaje.text, soloVerificar.checked, sinPull.checked, porCli.checked)

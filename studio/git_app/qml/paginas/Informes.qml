@@ -80,7 +80,7 @@ QQC2.ScrollView {
                         }
                         QQC2.ToolButton { icon.name: "document-open"; text: "Abrir"; display: QQC2.AbstractButton.IconOnly; enabled: existe; onClicked: pagina.inf.abrir(ruta); QQC2.ToolTip.text: text; QQC2.ToolTip.visible: hovered }
                         // 2026-11-18: el aviso de «informe guardado» va a las notificaciones de KDE, sin botones: aquí se muestra en Dolphin
-                        QQC2.ToolButton { icon.name: "system-file-manager"; text: "Mostrar en Dolphin"; display: QQC2.AbstractButton.IconOnly; enabled: existe; onClicked: ventana.escritorio.mostrarEnDolphin(ruta); QQC2.ToolTip.text: text; QQC2.ToolTip.visible: hovered }
+                        QQC2.ToolButton { icon.name: "folder-open"; text: "Mostrar en Dolphin"; display: QQC2.AbstractButton.IconOnly; enabled: existe; onClicked: ventana.escritorio.mostrarEnDolphin(ruta); QQC2.ToolTip.text: text; QQC2.ToolTip.visible: hovered }
                         QQC2.ToolButton { icon.name: "edit-delete"; text: "Eliminar"; display: QQC2.AbstractButton.IconOnly; QQC2.ToolTip.text: "Eliminar el archivo y quitarlo del historial"; QQC2.ToolTip.visible: hovered
                                           onClicked: { const e = pagina.inf.borrar(ruta, cuando); if (e) ventana.mensajes.mostrar(e, "error") } }
                     }

@@ -10,6 +10,7 @@ Kirigami.Dialog {
     readonly property var repos: studio.repositorios
     readonly property var nombres: repos.seleccion.length > 0 ? repos.seleccion : (repos.actual ? [repos.actual] : [])
     title: "Poner en un grupo"
+    showCloseButton: false              // 2026-11-19: el pie ya cierra; la X de Kirigami es un círculo rojo en Colloid
     standardButtons: Kirigami.Dialog.Ok | Kirigami.Dialog.Cancel
     padding: Kirigami.Units.largeSpacing
     preferredWidth: Kirigami.Units.gridUnit * 26

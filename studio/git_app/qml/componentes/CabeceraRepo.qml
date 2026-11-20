@@ -19,7 +19,7 @@ QQC2.ToolBar {
     RowLayout {
         anchors.fill: parent
         spacing: Kirigami.Units.smallSpacing
-        Kirigami.Icon { source: "folder-git"; implicitWidth: Kirigami.Units.iconSizes.medium; implicitHeight: implicitWidth; Layout.leftMargin: Kirigami.Units.smallSpacing }
+        Kirigami.Icon { source: "folder-git"; isMask: true; color: Kirigami.Theme.textColor; opacity: 0.8; implicitWidth: Kirigami.Units.iconSizes.medium; implicitHeight: implicitWidth; Layout.leftMargin: Kirigami.Units.smallSpacing }
         ColumnLayout {
             spacing: 0
             Kirigami.Heading { level: 3; text: raiz.espacio.nombre; elide: Text.ElideMiddle; Layout.maximumWidth: Kirigami.Units.gridUnit * 18 }
@@ -38,13 +38,17 @@ QQC2.ToolBar {
             Accessible.name: "Rama actual: " + text + ". Cambiar de rama"
         }
         QQC2.Label { visible: !!raiz.e.upstream; text: "→ " + (raiz.e.upstream || ""); color: Kirigami.Theme.disabledTextColor; elide: Text.ElideMiddle; Layout.maximumWidth: Kirigami.Units.gridUnit * 10 }
-        QQC2.Label { visible: !raiz.e.upstream && !!raiz.e.rama; text: "sin remoto"; color: Kirigami.Theme.neutralTextColor; font: Kirigami.Theme.smallFont }
-        QQC2.Label { visible: raiz.e.fusion === true; text: "fusión en curso"; color: Kirigami.Theme.negativeTextColor; font.bold: true }
+        EtiquetaNivel { visible: !raiz.e.upstream && !!raiz.e.rama; text: "sin remoto"; nivel: "neutro" }
+        EtiquetaNivel { visible: raiz.e.fusion === true; text: "fusión en curso"; nivel: "negativo" }
         Item { Layout.fillWidth: true }
-        BotonAccion { accion: raiz.acciones.accion("repo.traer"); conTexto: true }
-        BotonAccion { accion: raiz.acciones.accion("repo.obtener"); conTexto: true; text: "Obtener" + ((raiz.e.atras || 0) > 0 ? " ↓" + raiz.e.atras : "") }
-        BotonAccion { accion: raiz.acciones.accion("repo.enviar"); conTexto: true; text: "Enviar" + ((raiz.e.adelante || 0) > 0 ? " ↑" + raiz.e.adelante : "") }
-        BotonAccion { accion: raiz.acciones.accion("repo.sincronizar"); conTexto: false }
+        // 2026-11-19: las órdenes con el remoto, juntas en un pozo (gui-comun 4.2); Dolphin y la terminal, aparte
+        GrupoOpciones {
+            titulo: "Con el remoto"
+            BotonAccion { accion: raiz.acciones.accion("repo.traer"); conTexto: true }
+            BotonAccion { accion: raiz.acciones.accion("repo.obtener"); conTexto: true; text: "Obtener" + ((raiz.e.atras || 0) > 0 ? " ↓" + raiz.e.atras : "") }
+            BotonAccion { accion: raiz.acciones.accion("repo.enviar"); conTexto: true; text: "Enviar" + ((raiz.e.adelante || 0) > 0 ? " ↑" + raiz.e.adelante : "") }
+            BotonAccion { accion: raiz.acciones.accion("repo.sincronizar"); conTexto: true }
+        }
         QQC2.ToolSeparator {}
         BotonAccion { accion: raiz.acciones.accion("archivo.dolphin"); conTexto: false }
         BotonAccion { accion: raiz.acciones.accion("archivo.terminal"); conTexto: false }
