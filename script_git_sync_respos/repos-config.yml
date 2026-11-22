@@ -362,5 +362,9 @@ repositories:
     enabled: true
     group: Plataforma Qillqa
 
+  - name: muyu
+    branch: main
+    enabled: true
+
 # Mensaje de commit por defecto cuando no se pasa -m
 default_commit_message: "update: sincronización automática de contenidos"
