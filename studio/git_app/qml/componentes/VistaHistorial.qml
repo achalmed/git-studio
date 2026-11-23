@@ -119,7 +119,7 @@ QQC2.SplitView {
             highlighted: hash === raiz.elegido || hash === raiz.comparado
             hoverEnabled: true
             // 2026-11-19: la elegida, teñida (sin marca: el grafo ocupa ese borde); el texto conserva sus colores
-            background: FondoFila { fila: fila; conMarca: false; radius: 0 }
+            background: FondoSeleccion { elegida: fila.highlighted; sobre: fila.hovered; pulsada: fila.pressed; foco: fila.visualFocus; conMarca: false; redondeada: false }
             readonly property color tenue: Kirigami.Theme.disabledTextColor
             // un MouseArea encima: el ItemDelegate se quedaba con la pulsación y el TapHandler a veces no la veía
             MouseArea {
@@ -279,7 +279,7 @@ QQC2.SplitView {
                         delegate: QQC2.ItemDelegate {
                             id: archivo
             hoverEnabled: true
-            background: FondoFila { fila: archivo }
+            background: FondoSeleccion { elegida: archivo.highlighted; sobre: archivo.hovered; pulsada: archivo.pressed; foco: archivo.visualFocus }
                             required property string tipo
                             required property string ruta
                             required property string nombre

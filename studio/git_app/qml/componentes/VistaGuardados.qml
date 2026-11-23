@@ -63,7 +63,7 @@ QQC2.SplitView {
             delegate: QQC2.ItemDelegate {
                 id: fila
             hoverEnabled: true
-            background: FondoFila { fila: fila }
+            background: FondoSeleccion { elegida: fila.highlighted; sobre: fila.hovered; pulsada: fila.pressed; foco: fila.visualFocus }
                 required property string ref
                 required property string mensaje
                 required property string rama
@@ -117,7 +117,7 @@ QQC2.SplitView {
                 hoverEnabled: true
                 leftInset: Kirigami.Units.smallSpacing / 2
                 rightInset: Kirigami.Units.smallSpacing / 2
-                background: FondoFila { fila: archivoGuardado }
+                background: FondoSeleccion { elegida: archivoGuardado.highlighted; sobre: archivoGuardado.hovered; pulsada: archivoGuardado.pressed; foco: archivoGuardado.visualFocus }
                 text: tipo + "  " + ruta
                 contentItem: QQC2.Label { text: archivoGuardado.text; font.family: Kirigami.Theme.fixedWidthFont.family; elide: Text.ElideMiddle }
                 onClicked: raiz.espacio.verArchivoGuardado(ruta)

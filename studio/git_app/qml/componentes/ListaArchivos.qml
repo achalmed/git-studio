@@ -5,6 +5,7 @@ import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls as QQC2
 import org.kde.kirigami as Kirigami
+import GuiComun
 
 ColumnLayout {
     id: raiz
@@ -82,7 +83,7 @@ ColumnLayout {
             topInset: 1
             bottomInset: 1
             leftPadding: Kirigami.Units.largeSpacing
-            background: FondoFila { fila: fila }
+            background: FondoSeleccion { elegida: fila.highlighted; sobre: fila.hovered; pulsada: fila.pressed; foco: fila.visualFocus }
             onClicked: { lista.currentIndex = index; lista.forceActiveFocus(); raiz.elegido(ruta) }
             onDoubleClicked: raiz.accion(ruta)
             TapHandler { acceptedButtons: Qt.RightButton; onTapped: { lista.currentIndex = fila.index; raiz.elegido(fila.ruta); if (raiz.menuContextual) { raiz.menuContextual.ruta = fila.ruta; raiz.menuContextual.popup() } } }

@@ -77,7 +77,7 @@ ColumnLayout {
         hoverEnabled: true
         leftInset: Kirigami.Units.smallSpacing / 2
         rightInset: Kirigami.Units.smallSpacing / 2
-        background: FondoFila { fila: panorama }
+        background: FondoSeleccion { elegida: panorama.highlighted; sobre: panorama.hovered; pulsada: panorama.pressed; foco: panorama.visualFocus }
         contentItem: RowLayout {
             spacing: Kirigami.Units.smallSpacing
             Kirigami.Icon { source: "view-list-details"; isMask: true; color: Kirigami.Theme.textColor; implicitWidth: Kirigami.Units.iconSizes.small; implicitHeight: implicitWidth }
@@ -156,7 +156,7 @@ ColumnLayout {
             topInset: 1
             bottomInset: 1
             leftPadding: Kirigami.Units.largeSpacing
-            background: FondoFila { fila: fila }
+            background: FondoSeleccion { elegida: fila.highlighted; sobre: fila.hovered; pulsada: fila.pressed; foco: fila.visualFocus }
             opacity: habilitado ? 1 : 0.55
             onClicked: { lista.currentIndex = index; raiz.elegido(nombre) }
             TapHandler {

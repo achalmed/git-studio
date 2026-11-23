@@ -66,7 +66,7 @@ ColumnLayout {
         delegate: QQC2.ItemDelegate {
             id: fila
             hoverEnabled: true
-            background: FondoFila { fila: fila }
+            background: FondoSeleccion { elegida: fila.highlighted; sobre: fila.hovered; pulsada: fila.pressed; foco: fila.visualFocus }
             required property string nombre
             required property string tipo
             required property bool actual

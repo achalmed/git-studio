@@ -90,7 +90,7 @@ ColumnLayout {
                 leftInset: Kirigami.Units.smallSpacing / 2
                 rightInset: Kirigami.Units.smallSpacing / 2
                 leftPadding: Kirigami.Units.largeSpacing
-                background: FondoFila { fila: conflicto }
+                background: FondoSeleccion { elegida: conflicto.highlighted; sobre: conflicto.hovered; pulsada: conflicto.pressed; foco: conflicto.visualFocus }
                 // el archivo en conflicto: su etiqueta negativa y el nombre (antes, un círculo naranja a todo color)
                 contentItem: RowLayout {
                     spacing: Kirigami.Units.smallSpacing
