@@ -148,6 +148,7 @@ QQC2.SplitView {
     QQC2.Menu {
         id: menuArchivo
         property string ruta: ""
+        QQC2.MenuItem { text: "Abrir en " + raiz.espacio.nombreEditor; icon.name: "document-edit"; visible: raiz.espacio.hayEditor; height: visible ? implicitHeight : 0; onTriggered: raiz.espacio.abrirArchivoEnEditor(menuArchivo.ruta) }
         QQC2.MenuItem { text: "Abrir con su aplicación"; icon.name: "document-open"; onTriggered: raiz.ventana.escritorio.abrirConAplicacion(raiz.espacio.rutaAbsoluta(menuArchivo.ruta)) }
         QQC2.MenuItem { text: "Mostrar en Dolphin"; icon.name: "system-file-manager"; onTriggered: raiz.ventana.escritorio.mostrarEnDolphin(raiz.espacio.rutaAbsoluta(menuArchivo.ruta)) }
         QQC2.MenuItem { text: "Autoría (blame)…"; icon.name: "view-history"; onTriggered: raiz.autoria(menuArchivo.ruta) }

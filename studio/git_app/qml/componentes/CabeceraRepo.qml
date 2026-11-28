@@ -1,6 +1,6 @@
 // CabeceraRepo — la cabecera del repositorio abierto (GitHub Desktop, Fork): su nombre, la rama actual (un menú para
 // cambiar), el remoto que sigue, lo que va por delante y por detrás, y las órdenes con el remoto: Traer, Obtener, Enviar
-// (con el número de commits) y Sincronizar; Dolphin y la terminal a la derecha.
+// (con el número de commits) y Sincronizar; Actualizar (F5) delante; Positron, Dolphin y la terminal a la derecha.
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls as QQC2
@@ -41,6 +41,9 @@ QQC2.ToolBar {
         EtiquetaNivel { visible: !raiz.e.upstream && !!raiz.e.rama; text: "sin remoto"; nivel: "neutro" }
         EtiquetaNivel { visible: raiz.e.fusion === true; text: "fusión en curso"; nivel: "negativo" }
         Item { Layout.fillWidth: true }
+        // 2026-11-28: releer el repositorio y el estado de todos sin ir al remoto (la acción de F5)
+        BotonAccion { accion: raiz.acciones.accion("repo.analizar"); conTexto: false }
+        QQC2.ToolSeparator {}
         // 2026-11-19: las órdenes con el remoto, juntas en un pozo (gui-comun 4.2); Dolphin y la terminal, aparte
         GrupoOpciones {
             titulo: "Con el remoto"
@@ -50,6 +53,8 @@ QQC2.ToolBar {
             BotonAccion { accion: raiz.acciones.accion("repo.sincronizar"); conTexto: true }
         }
         QQC2.ToolSeparator {}
+        // 2026-11-28: el archivo elegido, en la ventana de Positron ya abierta
+        BotonAccion { accion: raiz.acciones.accion("archivo.editor"); conTexto: false; visible: raiz.espacio.hayEditor }
         BotonAccion { accion: raiz.acciones.accion("archivo.dolphin"); conTexto: false }
         BotonAccion { accion: raiz.acciones.accion("archivo.terminal"); conTexto: false }
     }

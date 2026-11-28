@@ -102,6 +102,11 @@ def construir(app: Aplicacion) -> dict:
                        descripcion="Abre Dolphin con la carpeta del repositorio señalada", operacion="lectura")
     acciones.registrar("archivo.terminal", "Abrir &terminal aquí", "utilities-terminal-symbolic", "Shift+F4", "Archivo", al_disparar=repos.abrirTerminal,
                        descripcion="Abre una terminal en la carpeta del repositorio", operacion="lectura")
+    # 2026-11-28: el archivo elegido, en la ventana de Positron que ya está abierta (nunca una nueva)
+    acciones.registrar("archivo.editor", "Abrir en &Positron", "document-edit", "Ctrl+Shift+E", "Archivo",
+                       al_disparar=espacio.abrirEnEditor, operacion="lectura",
+                       descripcion="Abre el archivo elegido (en Cambios, en un commit o en un guardado) en la ventana de "
+                                   "Positron ya abierta, en su primera línea cambiada")
     # --- Editar
     acciones.registrar("editar.filtrar", "&Buscar repositorio", "edit-find", StandardKey.Find, "Editar", al_disparar=pedir("filtrar"))
     acciones.registrar("editar.todo", "Seleccionar &todo (panorama)", "edit-select-all", StandardKey.SelectAll, "Editar", al_disparar=pedir("seleccionar_todo"))
@@ -181,7 +186,7 @@ def construir(app: Aplicacion) -> dict:
                        al_disparar=lambda: app.escritorio.abrirConAplicacion(str(REPO / "studio" / "README.md")))
 
     acciones.definir_menus([
-        ("&Archivo", ["archivo.anadir", "archivo.descubrir", "archivo.clonar", "|", "archivo.dolphin", "archivo.terminal", "|", "app.salir"]),
+        ("&Archivo", ["archivo.anadir", "archivo.descubrir", "archivo.clonar", "|", "archivo.dolphin", "archivo.terminal", "archivo.editor", "|", "app.salir"]),
         ("&Editar", ["editar.filtrar", "|", "editar.todo", "editar.invertir"]),
         ("&Ver", ["ver.historial", "ver.cambios", "ver.ramas", "ver.conflictos", "ver.guardados", "|", "ver.panorama", "ver.informes", "|",
                   "ver.repositorios", "ver.salida",
@@ -206,6 +211,7 @@ def construir(app: Aplicacion) -> dict:
                   "rama.nueva", "rama.etiqueta", "rama.cambiar", "ver.cambios", "ver.historial", "ver.ramas", "ver.guardados"):
             acciones.habilitar(n, hay)
         acciones.habilitar("repo.guardar", hay and espacio.cuantosCambios > 0 and espacio.conflictos.filas == 0)
+        acciones.habilitar("archivo.editor", hay and espacio.hayEditor and bool(espacio.archivoEditor))
         acciones.habilitar("repo.autoria", hay and bool(espacio.diferencia.ruta) and not espacio.diferencia.nuevo)
         acciones.habilitar("conflicto.guardar", hay and espacio.conflictos.filas > 0)
         acciones.habilitar("ver.conflictos", hay and (espacio.conflictos.filas > 0 or bool(espacio.estado.get("fusion"))))
@@ -213,6 +219,7 @@ def construir(app: Aplicacion) -> dict:
             acciones.habilitar(n, bool(repos.actual) or bool(repos.seleccion))
     espacio.cambiado.connect(_estado_cambiado)
     espacio.diferencia.cambiada.connect(_estado_cambiado)
+    espacio.archivoElegidoCambiado.connect(_estado_cambiado)
     app.app.aboutToQuit.connect(espacio.editor_conflictos.soltar)      # el vigía de inotify, dentro del bucle
     repos.actualCambiado.connect(_estado_cambiado)
     repos.seleccionCambiada.connect(_estado_cambiado)

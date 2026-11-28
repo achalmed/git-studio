@@ -336,6 +336,7 @@ QQC2.SplitView {
         id: menuArchivoCommit
         property string ruta: ""
         property string tipo: ""
+        QQC2.MenuItem { text: "Abrir en " + raiz.espacio.nombreEditor; icon.name: "document-edit"; visible: raiz.espacio.hayEditor; height: visible ? implicitHeight : 0; enabled: menuArchivoCommit.tipo !== "D"; onTriggered: raiz.espacio.abrirArchivoEnEditor(menuArchivoCommit.ruta) }
         QQC2.MenuItem { text: "Autoría en este commit (blame)…"; icon.name: "view-history"; enabled: menuArchivoCommit.tipo !== "D"; onTriggered: raiz.autoria(menuArchivoCommit.ruta, raiz.elegido) }
     }
     TextEdit { id: copia; visible: false }

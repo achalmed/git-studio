@@ -28,7 +28,7 @@ from gui_comun.editor import ControladorEditor
 from gui_comun.modelos import ModeloLista
 from gui_comun.qt import QFileSystemWatcher, QObject, QTimer, Property, Signal, Slot
 
-from git_app.services import git_service, grafo, papelera
+from git_app.services import editor_service, git_service, grafo, papelera
 
 ROLES_ARCHIVO = ("ruta", "origen", "tipo", "conflicto", "preparado", "nombre", "carpeta")
 ROLES_FILA = ("tipo", "trozo", "izqNum", "izq", "izqTipo", "derNum", "der", "derTipo", "izqLinea", "derLinea")
@@ -85,6 +85,14 @@ class Diferencia(QObject):
     def parche_lineas(self, filas: list, inverso: bool) -> str:
         return diferencias.parche_de_lineas(self._d, {int(f) for f in filas}, inverso=inverso)
 
+    def primera_linea(self) -> int:
+        """La primera línea añadida o cambiada del lado nuevo (desde 1), para abrir el archivo ahí; 0 si no hay."""
+        filas = [f for f in self._d["filas"] if f.get("tipo") != "trozo"]
+        for f in filas:
+            if f.get("derTipo") == "anadida" and f.get("derNum", 0) > 0:
+                return int(f["derNum"])
+        return next((int(f["derNum"]) for f in filas if f.get("derNum", 0) > 0), 0)
+
     @Property(str, notify=cambiada)
     def ruta(self) -> str:
         return self._ruta
@@ -128,6 +136,7 @@ class Espacio(QObject):
     commitCambiado = Signal()
     aviso = Signal(str, str)         # texto, tipo (informacion · positivo · aviso · error)
     confirmado = Signal()            # un commit hecho: la vista limpia el editor
+    archivoElegidoCambiado = Signal()  # 2026-11-28: el último archivo elegido (Cambios, Historial, Guardados), para el editor
 
     def __init__(self, repositorios, consola, tareas, parent=None):
         super().__init__(parent)
@@ -152,6 +161,7 @@ class Espacio(QObject):
         self.editor_conflictos = ControladorEditor(consola)      # el resultado de un conflicto, editable aquí
         self._commit: dict = {}
         self._comparar = ""
+        self._elegido: Diferencia | None = None     # la diferencia del último archivo que se eligió a mano
         self._limite = LIMITE_HISTORIAL
         self._cargado_en = 0.0
         self._vigilante = QFileSystemWatcher(self)
@@ -183,6 +193,7 @@ class Espacio(QObject):
         self._diff.limpiar()
         self._diff_commit.limpiar()
         self._archivos_commit.poner([])
+        self._marcar(None)
         self._vigilar()
         self.recargar()
         self.commitCambiado.emit()
@@ -310,11 +321,17 @@ class Espacio(QObject):
         archivo = next((a for a in lista.todas() if a["ruta"] == ruta), None)
         if archivo is None:
             self._diff.limpiar()
+            if self._elegido is self._diff:
+                self._marcar(None)
         else:
-            self.verArchivo(ruta, preparado)
+            self._ver_archivo(ruta, preparado)
 
     @Slot(str, bool)
     def verArchivo(self, ruta: str, preparado: bool) -> None:
+        self._ver_archivo(ruta, preparado)
+        self._marcar(self._diff)
+
+    def _ver_archivo(self, ruta: str, preparado: bool) -> None:
         if not self._ruta or not ruta:
             self._diff.limpiar()
             return
@@ -435,6 +452,37 @@ class Espacio(QObject):
     def rutaAbsoluta(self, ruta: str) -> str:
         return os.path.join(self._ruta, ruta) if self._ruta else ""
 
+    # ------------------------------------------------------------- el editor (2026-11-28)
+    def _marcar(self, diferencia: "Diferencia | None") -> None:
+        self._elegido = diferencia
+        self.archivoElegidoCambiado.emit()
+
+    hayEditor = Property(bool, lambda self: editor_service.disponible(), constant=True)
+    nombreEditor = Property(str, lambda self: editor_service.NOMBRE, constant=True)
+
+    @Property(str, notify=archivoElegidoCambiado)
+    def archivoEditor(self) -> str:
+        """El último archivo elegido, si existe en el árbol de trabajo (un borrado no se abre); si no, ""."""
+        ruta = self._elegido.ruta if self._elegido is not None else ""
+        return ruta if ruta and self._ruta and os.path.isfile(os.path.join(self._ruta, ruta)) else ""
+
+    @Slot(result=bool)
+    def abrirEnEditor(self) -> bool:
+        """Abre en Positron (la ventana ya abierta) el último archivo elegido, en su primera línea cambiada."""
+        return self.abrirArchivoEnEditor(self.archivoEditor)
+
+    @Slot(str, result=bool)
+    def abrirArchivoEnEditor(self, ruta: str) -> bool:
+        if not ruta or not self._ruta:
+            self.aviso.emit("Elija primero un archivo en Cambios, en el historial o en un guardado.", "aviso")
+            return False
+        d = next((x for x in (self._elegido, self._diff, self._diff_commit, self._diff_guardado)
+                  if x is not None and x.ruta == ruta), None)
+        hecho, motivo = editor_service.abrir(os.path.join(self._ruta, ruta), d.primera_linea() if d else 0)
+        if not hecho:
+            self.aviso.emit(motivo, "aviso")
+        return hecho
+
     # ------------------------------------------------------------------ commit
     @Slot(result="QVariantMap")
     def ultimoMensaje(self) -> dict:
@@ -525,6 +573,7 @@ class Espacio(QObject):
             return
         texto = git_service.commit_file_diff(self._ruta, self._commit["hash"], ruta, self._comparar)
         self._diff_commit.poner(ruta, texto)
+        self._marcar(self._diff_commit)
 
     @Property("QVariantMap", notify=commitCambiado)
     def commit(self) -> dict:
@@ -651,6 +700,7 @@ class Espacio(QObject):
     def verArchivoGuardado(self, ruta: str) -> None:
         if self._guardado and ruta:
             self._diff_guardado.poner(ruta, git_service.stash_file_diff(self._ruta, self._guardado, ruta))
+            self._marcar(self._diff_guardado)
 
     @Slot(str, bool)
     def guardarCambios(self, mensaje: str, incluir_nuevos: bool) -> None:

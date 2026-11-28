@@ -507,3 +507,36 @@ def test_un_worktree_es_un_repositorio(tmp_path):
     falso.mkdir()
     (falso / ".git").write_text("no soy un gitdir\n", encoding="utf-8")
     assert not git_service.is_repo(str(falso)) and not git_service.is_repo(str(tmp_path / "nada"))
+
+
+@requiere_binding
+def test_abrir_el_archivo_elegido_en_positron_ya_abierto(app, espacio, tmp_path, monkeypatch):
+    """2026-11-28: el archivo elegido (Cambios o un commit) va a la ventana de Positron abierta (`--reuse-window`), en
+    su primera línea cambiada; un borrado no se abre; sin Positron, un aviso. Aquí `positron` es un guion que anota."""
+    esp, ruta = espacio["esp"], espacio["ruta"]
+    falso, registro = tmp_path / "bin", tmp_path / "positron.log"
+    falso.mkdir()
+    (falso / "positron").write_text(f'#!/bin/sh\nprintf "%s\\n" "$@" > "{registro}"\n', encoding="utf-8")
+    (falso / "positron").chmod(0o755)
+    monkeypatch.setenv("PATH", f"{falso}{os.pathsep}{os.environ['PATH']}")
+    assert esp.archivoEditor == ""                      # nada elegido aún
+    (ruta / "a.txt").write_text(LINEAS.replace("linea 7\n", "LINEA 7\n"), encoding="utf-8")
+    _releer(app, espacio)
+    esp.verArchivo("a.txt", False)
+    assert esp.archivoEditor == "a.txt" and esp.hayEditor
+    assert esp.abrirEnEditor()
+    _hasta(app, lambda: registro.exists() and registro.read_text(encoding="utf-8").strip() != "")
+    assert registro.read_text(encoding="utf-8").split("\n")[:3] == ["--reuse-window", "--goto", f"{ruta / 'a.txt'}:7"]
+    # un releer no le quita la elección a un archivo de un commit elegido a mano
+    git(ruta, "rm", "-q", "-f", "a.txt"); git(ruta, "commit", "-q", "-m", "fuera a")
+    _releer(app, espacio)
+    esp.elegirCommit(esp.historial.todas()[0]["hash"])
+    assert esp.diferenciaCommit.ruta == "a.txt" and esp.archivoEditor == ""   # borrado: no hay qué abrir
+    avisos = []
+    esp.aviso.connect(lambda t, _k: avisos.append(t))
+    assert not esp.abrirEnEditor() and avisos
+    # sin Positron en el PATH
+    from git_app.services import editor_service
+    monkeypatch.setenv("PATH", "/nonexistent")
+    assert not editor_service.disponible()
+    assert editor_service.abrir(str(ruta / "x"))[0] is False
