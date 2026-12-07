@@ -38,6 +38,14 @@ Nació el 2026-10-27 de la carpeta git/ de gui-suites (la GUI) y de `scripts-lin
 historia (`docs/decisiones.md` §1). Es **privado y sin remoto** hasta que el autor decida publicarlo; su copia es la
 del workspace (bundles de `meta/respaldos`).
 
+![El historial: el grafo de ramas y el detalle del commit](docs/figuras/git-studio-historial-oscuro.png)
+
+![Cambios: las diferencias lado a lado antes de confirmar](docs/figuras/git-studio-cambios-claro.png)
+
+![Conflictos: las dos versiones y el resultado](docs/figuras/git-studio-conflictos-oscuro.png)
+
+![Descubrir: los repositorios del equipo y su estado](docs/figuras/git-studio-descubrir-claro.png)
+
 ## Uso
 
 ```bash
