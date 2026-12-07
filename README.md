@@ -35,8 +35,8 @@ sus paneles, las acciones, las tareas, la consola, los modelos, rutas por `core/
 `gui_comun` del repo `gui-comun` (2.x), que el paquete `git_app` encuentra subiendo carpetas o instalado con pip.
 
 Nació el 2026-10-27 de la carpeta git/ de gui-suites (la GUI) y de `scripts-linux` (las dos herramientas), cada parte con su
-historia (`docs/decisiones.md` §1). Es **privado y sin remoto** hasta que el autor decida publicarlo; su copia es la
-del workspace (bundles de `meta/respaldos`).
+historia (`docs/decisiones.md` §1). Es **público** desde el 06/12/2026 en `github.com/achalmed/git-studio`;
+el workspace conserva además su copia en bundles (`meta/respaldos`).
 
 ![El historial: el grafo de ramas y el detalle del commit](docs/figuras/git-studio-historial-oscuro.png)
 
