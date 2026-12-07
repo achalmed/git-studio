@@ -77,3 +77,7 @@ tests/run.sh                                           # pruebas (GUI sin pantal
   archivos nuevos sin seguimiento y `sync.sh` no (`estado.md` §Por hacer).
 - **El registro no es el del workspace**: no coincide con `meta/workspace.yml` ni se genera desde él.
 - Las demás limitaciones, en `studio/README.md` y en el README de cada herramienta.
+
+## Licencia
+
+[MIT](LICENSE).
