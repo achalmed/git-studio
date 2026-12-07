@@ -101,6 +101,6 @@ Ejemplos:
   $(basename "$0") -u achalmed -m single -r "scripts_for_zotero" -s
 
   # Simular la descarga de todos excluyendo algunos
-  $(basename "$0") -u achalmed -n -x "Python,CampusTeX-Research"
+  $(basename "$0") -u achalmed -n -x "Python,docencia"
 EOF
 }
