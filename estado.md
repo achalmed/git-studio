@@ -3,7 +3,7 @@ tipo: estado
 estado: activo
 actualizado: 2026-11-28
 ---
-# estado.md — git-studio (privado y sin remoto)
+# estado.md — git-studio (público desde el 2026-12-06)
 
 Lo primero que se lee y lo último que se escribe en cada sesión (regla 10 de la guía raíz). Lo pendiente, aquí, en
 §Por hacer, con fecha y dueño.
