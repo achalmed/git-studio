@@ -46,6 +46,8 @@ del workspace (bundles de `meta/respaldos`).
 
 ![Descubrir: los repositorios del equipo y su estado](docs/figuras/git-studio-descubrir-claro.png)
 
+Todas las capturas del proyecto, en [docs/capturas.md](docs/capturas.md).
+
 ## Uso
 
 ```bash
